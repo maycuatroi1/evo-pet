@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 fn main() {
-    println!("evo-pet-desktop {}", env!("CARGO_PKG_VERSION"));
+    evo_pet_desktop::run();
 }
