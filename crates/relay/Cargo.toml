@@ -1,0 +1,10 @@
+[package]
+name = "evo-pet-relay"
+description = "Self-hosted relay of evo-pet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+evo-pet-protocol.workspace = true

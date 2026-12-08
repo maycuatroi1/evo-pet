@@ -1,0 +1,14 @@
+[package]
+name = "evo-pet-cli"
+description = "evo-pet push: leave a note from any machine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "evo-pet"
+path = "src/main.rs"
+
+[dependencies]
+evo-pet-protocol.workspace = true

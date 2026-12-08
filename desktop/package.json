@@ -1,0 +1,15 @@
+{
+  "name": "@evo-pet/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "tsc -p . --noEmit"
+  },
+  "dependencies": {
+    "@evo-pet/protocol": "workspace:*",
+    "@evo-pet/tokens": "workspace:*"
+  },
+  "devDependencies": { "@types/node": "^22.0.0" }
+}
