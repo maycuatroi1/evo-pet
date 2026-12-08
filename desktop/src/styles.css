@@ -117,15 +117,15 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  width: 320px;
+  width: calc(312px + 2 * var(--space-xl));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-xs);
-  margin: calc(-1 * var(--space-xs));
+  padding: var(--space-xl);
+  margin: calc(-1 * var(--space-xl));
 }
 
 .present-stack {
-  width: 420px;
+  width: calc(412px + 2 * var(--space-xl));
 }
 
 .pip-row {
@@ -291,6 +291,11 @@ button:disabled {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 120px;
+}
+
+.note-source + time,
+.note-source + .note-due {
+  margin-left: calc(-1 * var(--space-xs));
 }
 
 .note-source + time::before,
