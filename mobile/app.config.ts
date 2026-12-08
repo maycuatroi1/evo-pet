@@ -1,0 +1,46 @@
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+const BUNDLE_ID = process.env.EVO_PET_BUNDLE_ID ?? "dev.evopet.app";
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: "evo-pet",
+  slug: "evo-pet",
+  version: "0.1.0",
+  scheme: "evopet",
+  orientation: "portrait",
+  userInterfaceStyle: "light",
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: true,
+    infoPlist: {
+      NSSupportsLiveActivities: true,
+      NSSupportsLiveActivitiesFrequentUpdates: true,
+      NSCameraUsageDescription: "evo-pet reads the pairing QR code on the Devices page.",
+      NSMicrophoneUsageDescription: "evo-pet listens while you dictate a reply.",
+      NSSpeechRecognitionUsageDescription: "evo-pet turns your dictated reply into text.",
+      UIBackgroundModes: ["remote-notification"],
+    },
+    entitlements: { "aps-environment": process.env.EVO_PET_APS_ENVIRONMENT ?? "production" },
+  },
+  android: {
+    package: BUNDLE_ID,
+    googleServicesFile: process.env.EVO_PET_GOOGLE_SERVICES_FILE,
+    permissions: ["CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"],
+    blockedPermissions: ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+  },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    ["expo-camera", { cameraPermission: "evo-pet reads the pairing QR code on the Devices page.", recordAudioAndroid: false }],
+    ["expo-notifications", { defaultChannel: "notes" }],
+    [
+      "expo-speech-recognition",
+      {
+        microphonePermission: "evo-pet listens while you dictate a reply.",
+        speechRecognitionPermission: "evo-pet turns your dictated reply into text.",
+      },
+    ],
+  ],
+  experiments: { typedRoutes: false },
+});
