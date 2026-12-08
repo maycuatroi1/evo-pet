@@ -366,6 +366,34 @@ pub async fn create_source(
     })
 }
 
+pub async fn rotate_source(pool: &AnyPool, owner_id: &str, id: &str) -> ApiResult<CreatedSource> {
+    let source = get_source(pool, owner_id, id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound(format!("no source {id}")))?;
+    let secret = util::new_secret();
+    let token = util::new_token(if source.kind == "cli" { 'c' } else { 's' });
+    let now = now_ms();
+    let mut tx = pool.begin().await?;
+    sqlx::query("UPDATE sources SET secret = $1 WHERE id = $2 AND owner_id = $3")
+        .bind(&secret)
+        .bind(id)
+        .bind(owner_id)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM tokens WHERE subject_id = $1 AND owner_id = $2")
+        .bind(id)
+        .bind(owner_id)
+        .execute(&mut *tx)
+        .await?;
+    insert_token(&mut tx, &token, owner_id, &source.kind, id, now).await?;
+    tx.commit().await?;
+    Ok(CreatedSource {
+        source,
+        token,
+        secret,
+    })
+}
+
 pub async fn insert_token(
     conn: &mut AnyConnection,
     token: &str,

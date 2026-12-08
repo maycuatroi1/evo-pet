@@ -59,6 +59,7 @@ The relay stores only the SHA-256 of a token.
 | `GET /v1/chats`, `GET /v1/chats/{chat}/messages` | all | |
 | `GET /v1/source`, `PATCH /v1/source` | source | its own record; `inbound_url` |
 | `POST /v1/sources`, `GET /v1/sources`, `PATCH /v1/sources/{id}`, `DELETE /v1/sources/{id}` | CLI, device | |
+| `POST /v1/sources/{id}/rotate` | CLI, device | a new token and signing secret; the old token stops working |
 | `POST /v1/cli-tokens` | CLI, device | `{"name"}` |
 | `POST /v1/pairing-codes` | CLI, device | one-time 8-character code for the QR on the Devices page |
 | `POST /v1/devices` | anyone with a code | `{"code","name","platform"}`; returns the device token |

@@ -122,3 +122,50 @@ async fn each_source_and_cli_has_its_own_token() {
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn rotating_a_source_replaces_its_token_and_secret() {
+    let relay = start().await;
+    let src = relay.source("hub", None).await;
+    let (status, v) = relay
+        .post(
+            &relay.cli,
+            &format!("/v1/sources/{}/rotate", src.id),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{v}");
+    assert_eq!(v["source"]["id"], src.id.as_str());
+    let token = v["token"].as_str().unwrap();
+    let secret = v["secret"].as_str().unwrap();
+    assert!(token.starts_with("evp_s_"));
+    assert_ne!(token, src.token);
+    assert_ne!(secret, src.secret);
+    let (status, _) = relay.get(&src.token, "/v1/source").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, own) = relay.get(token, "/v1/source").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(own["name"], "hub");
+    let (_, sources) = relay.get(&relay.cli, "/v1/sources").await;
+    let cli_id = sources
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "cli")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let (status, _) = relay
+        .post(
+            &relay.cli,
+            &format!("/v1/sources/{cli_id}/rotate"),
+            json!({}),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, _) = relay
+        .post(&relay.cli, "/v1/sources/nope/rotate", json!({}))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}

@@ -41,6 +41,7 @@ pub fn router(state: AppState) -> Router {
             "/v1/source",
             get(owner::own_source).patch(owner::update_own_source),
         )
+        .route("/v1/sources/{id}/rotate", post(owner::rotate_source))
         .route("/v1/cli-tokens", post(owner::create_cli_token))
         .route("/v1/pairing-codes", post(owner::create_pairing_code))
         .route(

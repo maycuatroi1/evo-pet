@@ -77,6 +77,25 @@ pub async fn create_source(
     ))
 }
 
+pub async fn rotate_source(
+    State(s): State<AppState>,
+    caller: Caller,
+    Path(id): Path<String>,
+) -> ApiResult<Json<CreatedSource>> {
+    let owner = caller.owner_level()?;
+    if caller.source_id() == Some(id.as_str()) {
+        return Err(ApiError::Conflict(
+            "a CLI token cannot rotate itself".into(),
+        ));
+    }
+    let rotated = store::rotate_source(&s.db, owner, &id).await?;
+    Ok(Json(CreatedSource {
+        source: rotated.source,
+        token: rotated.token,
+        secret: rotated.secret,
+    }))
+}
+
 pub async fn list_sources(
     State(s): State<AppState>,
     caller: Caller,
