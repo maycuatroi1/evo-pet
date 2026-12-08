@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { liveActivities } from "../../modules/live-activity/index.ts";
 import { answerLabel, stepProgress, type CardStatus } from "../lib/lifecycle.ts";
+import { liveKind } from "../lib/surfaces.ts";
 import type { NoteView } from "../lib/types.ts";
 import { useDictation } from "../native/dictation.ts";
 import { useApp } from "../state/app.tsx";
@@ -208,8 +209,12 @@ export function NoteCard({ view, compact }: { view: NoteView; compact?: boolean 
           {note.kind === "visual" ? (
             <Button label="Expand" onPress={() => router.push({ pathname: "/visual/[key]", params: { key: note.key } })} />
           ) : null}
-          {note.kind === "step" && Platform.OS === "ios" && liveActivities.isSupported() ? (
-            <Button label="Lock Screen" onPress={() => void app.startLiveActivity(note.key)} accessibilityHint="Shows this plan's progress as a Live Activity" />
+          {liveKind(view) && !settled && Platform.OS === "ios" && liveActivities.isSupported() ? (
+            <Button
+              label="Lock Screen"
+              onPress={() => void app.startLiveActivity(note.key)}
+              accessibilityHint={note.kind === "step" ? "Shows this plan's progress as a Live Activity" : "Shows this choice with its options on the Lock Screen"}
+            />
           ) : null}
           {note.link ? (
             <Button label={note.kind === "step" ? "Open run" : note.kind === "visual" ? "Open in browser" : "Open link"} onPress={() => void WebBrowser.openBrowserAsync(note.link!)} />

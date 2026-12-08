@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-// The relay names this type in "attributes-type" of push-to-start; the widget extension compiles this same file.
+// The relay names this type in "attributes-type" of push-to-start; the app and widget targets compile this same file.
 public struct NoteActivityAttributes: ActivityAttributes {
   public struct ContentState: Codable, Hashable {
     public var title: String
@@ -25,11 +25,35 @@ public struct NoteActivityAttributes: ActivityAttributes {
     }
   }
 
+  public struct Option: Codable, Hashable {
+    public var id: String
+    public var label: String
+
+    public init(id: String, label: String) {
+      self.id = id
+      self.label = label
+    }
+  }
+
   public var key: String
   public var source: String?
+  public var options: [Option]
 
-  public init(key: String, source: String?) {
+  public init(key: String, source: String?, options: [Option] = []) {
     self.key = key
     self.source = source
+    self.options = options
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case key, source, options
+  }
+
+  // Push-to-start attributes from the relay carry no options, so a missing key must decode.
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    key = try c.decode(String.self, forKey: .key)
+    source = try c.decodeIfPresent(String.self, forKey: .source)
+    options = try c.decodeIfPresent([Option].self, forKey: .options) ?? []
   }
 }

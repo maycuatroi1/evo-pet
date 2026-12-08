@@ -13,6 +13,8 @@ export type Settings = {
   reduceMotion: ReduceMotion;
   myNames: string[];
   haptics: boolean;
+  liveDecisions: boolean;
+  bubble: boolean;
 };
 
 export const defaultSettings: Settings = {
@@ -22,6 +24,8 @@ export const defaultSettings: Settings = {
   reduceMotion: "system",
   myNames: ["me", "owner"],
   haptics: true,
+  liveDecisions: true,
+  bubble: false,
 };
 
 export type ChatLog = { messages: StoredMessage[]; sourceId?: string; title?: string; readSeq: number };

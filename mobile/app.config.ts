@@ -1,6 +1,7 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 const BUNDLE_ID = process.env.EVO_PET_BUNDLE_ID ?? "dev.evopet.app";
+const APP_GROUP = `group.${BUNDLE_ID}`;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -26,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: BUNDLE_ID,
     googleServicesFile: process.env.EVO_PET_GOOGLE_SERVICES_FILE,
-    permissions: ["CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS"],
+    permissions: ["CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS", "SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE"],
     blockedPermissions: ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
   },
   plugins: [
@@ -41,6 +42,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         speechRecognitionPermission: "evo-pet turns your dictated reply into text.",
       },
     ],
+    "./plugins/withEvoPetSurfaces.js",
   ],
+  extra: {
+    eas: {
+      build: {
+        experimental: {
+          ios: {
+            appExtensions: [
+              {
+                targetName: "EvoPetWidgets",
+                bundleIdentifier: `${BUNDLE_ID}.widgets`,
+                entitlements: { "com.apple.security.application-groups": [APP_GROUP] },
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
   experiments: { typedRoutes: false },
 });
