@@ -1,5 +1,6 @@
 import ActivityKit
 import ExpoModulesCore
+import WidgetKit
 
 struct ContentStateRecord: Record {
   @Field var title: String = ""
@@ -13,6 +14,28 @@ struct ContentStateRecord: Record {
 
   var contentState: NoteActivityAttributes.ContentState {
     .init(title: title, kind: kind, state: state, urgent: urgent, done: done, total: total, current: current, failed: failed)
+  }
+}
+
+struct OptionRecord: Record {
+  @Field var id: String = ""
+  @Field var label: String = ""
+}
+
+struct SurfaceNoteRecord: Record {
+  @Field var key: String = ""
+  @Field var title: String = ""
+  @Field var kind: String = ""
+  @Field var urgent: Bool = false
+}
+
+struct SnapshotRecord: Record {
+  @Field var open: Int = 0
+  @Field var urgent: Int = 0
+  @Field var top: SurfaceNoteRecord?
+
+  var snapshot: EvoPetShared.Snapshot {
+    .init(open: open, urgent: urgent, topKey: top?.key, topTitle: top?.title, topKind: top?.kind, topUrgent: top?.urgent ?? false, updatedAt: Date())
   }
 }
 
@@ -39,11 +62,11 @@ public class EvoPetLiveActivityModule: Module {
       return Activity<NoteActivityAttributes>.activities.map { $0.attributes.key }
     }
 
-    AsyncFunction("start") { (key: String, source: String?, state: ContentStateRecord) throws in
+    AsyncFunction("start") { (key: String, source: String?, options: [OptionRecord], state: ContentStateRecord) throws in
       guard #available(iOS 16.2, *) else { return }
       if Activity<NoteActivityAttributes>.activities.contains(where: { $0.attributes.key == key }) { return }
       let activity = try Activity.request(
-        attributes: NoteActivityAttributes(key: key, source: source),
+        attributes: NoteActivityAttributes(key: key, source: source, options: options.map { .init(id: $0.id, label: $0.label) }),
         content: ActivityContent(state: state.contentState, staleDate: nil),
         pushType: .token
       )
@@ -55,6 +78,23 @@ public class EvoPetLiveActivityModule: Module {
       for activity in Activity<NoteActivityAttributes>.activities where activity.attributes.key == key {
         await activity.end(nil, dismissalPolicy: .immediate)
       }
+    }
+
+    Function("setRelay") { (relay: String?, token: String?) in
+      if let relay, let token {
+        EvoPetShared.saveRelay(.init(url: relay, token: token))
+      } else {
+        EvoPetShared.saveRelay(nil)
+      }
+    }
+
+    Function("setWidgetSnapshot") { (snapshot: SnapshotRecord) in
+      EvoPetShared.writeSnapshot(snapshot.snapshot)
+      WidgetCenter.shared.reloadTimelines(ofKind: EvoPetShared.widgetKind)
+    }
+
+    Function("takeWidgetAnswers") { () -> [[String: String]] in
+      EvoPetShared.takeQueued().map { ["key": $0.key, "option": $0.option, "answeredAt": $0.answeredAt] }
     }
 
     OnStartObserving {

@@ -7,12 +7,14 @@ import * as Notifications from "expo-notifications";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { AppState as RNAppState, Platform } from "react-native";
 import { liveActivities } from "../../modules/live-activity/index.ts";
+import { overlay } from "../../modules/overlay/index.ts";
 import { RelayClient, RelayError, pairDevice } from "../lib/api.ts";
 import { UNDO_MS, cardStatus, liveState, placement, recentFirst, snoozeUntil, stackOrder, type CardStatus, type Placement } from "../lib/lifecycle.ts";
 import { flush, newId, queuedAnswers, type OutboxItem } from "../lib/outbox.ts";
 import type { PairingTarget } from "../lib/pairing.ts";
 import { isQuiet, shouldAlert } from "../lib/quiet.ts";
 import { defaultSettings, emptyStore, persisted, reduce, unread, type Settings, type Store } from "../lib/store.ts";
+import { activitiesToEnd, decisionsToStart, liveKind, liveOptions, surfaceSnapshot, widgetAnswer } from "../lib/surfaces.ts";
 import { Sync } from "../lib/sync.ts";
 import type { NoteView } from "../lib/types.ts";
 import { ACTION_DONE, ACTION_REPLY, payloadOf, registerPush, setupNotificationKinds } from "../native/push.ts";
@@ -29,6 +31,7 @@ import {
 const CHEER_MS = 1600;
 const SNAPSHOT_DEBOUNCE_MS = 400;
 const FLUSH_RETRY_MS = 15_000;
+const LIVE_DECISION_FRESH_MS = 10 * 60_000;
 
 type Ctx = {
   ready: boolean;
@@ -90,6 +93,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const flushing = useRef(false);
+  const [foreground, setForeground] = useState(RNAppState.currentState === "active");
+  const liveSeen = useRef(new Set<string>());
 
   const client = useMemo(() => (credentials ? new RelayClient(credentials.relay, credentials.token) : null), [credentials]);
 
@@ -112,6 +117,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [ready, credentials, store]);
 
   useEffect(() => NetInfo.addEventListener((s) => setOnline(s.isConnected !== false && s.isInternetReachable !== false)), []);
+
+  useEffect(() => {
+    const sub = RNAppState.addEventListener("change", (s) => setForeground(s === "active"));
+    return () => sub.remove();
+  }, []);
 
   const pendingCount = Object.keys(store.pending).length;
   const ticking = pendingCount > 0 || store.cheerUntil > now;
@@ -325,9 +335,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const startLiveActivity = useCallback(async (key: string) => {
     const view = storeRef.current.notes[key];
-    if (!view || view.note.kind !== "step") return;
-    await liveActivities.start(key, view.note.source ?? view.source?.name, liveState(view));
+    if (!view || !liveKind(view)) return;
+    liveSeen.current.add(key);
+    await liveActivities.start(key, view.note.source ?? view.source?.name, liveState(view), liveOptions(view));
   }, []);
+
+  useEffect(() => {
+    if (Platform.OS === "ios") liveActivities.setRelay(credentials?.relay ?? null, credentials?.token ?? null);
+  }, [credentials]);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !ready || !foreground) return;
+    const active = liveActivities.activeKeys();
+    for (const key of activitiesToEnd(store.notes, active)) void liveActivities.end(key);
+    if (!settings.liveDecisions || !liveActivities.isSupported()) return;
+    const fresh = Date.now() - LIVE_DECISION_FRESH_MS;
+    for (const view of decisionsToStart(store.notes, active, liveSeen.current)) {
+      liveSeen.current.add(view.note.key);
+      if (Date.parse(view.created_at) >= fresh) void startLiveActivity(view.note.key).catch(() => undefined);
+    }
+  }, [ready, foreground, store.notes, settings.liveDecisions, startLiveActivity]);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios" || !foreground || !credentials) return;
+    for (const a of liveActivities.takeWidgetAnswers()) {
+      enqueue(
+        { id: newId(), type: "answer", key: a.key, answer: widgetAnswer(a) },
+        optimistic(a.key, (v) => ({ ...v, state: "answered", answer: widgetAnswer(a) })),
+      );
+    }
+  }, [foreground, credentials, enqueue, optimistic]);
+
+  useEffect(() => {
+    if (Platform.OS === "android" && foreground) overlay.setBubbleEnabled(settings.bubble && overlay.canDrawOverlays());
+  }, [foreground, settings.bubble]);
 
   const loadChat = useCallback(
     async (chat: string) => {
@@ -351,11 +392,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     groups.done.sort(recentFirst);
     const quiet = isQuiet(settings.quietHours, new Date(now));
     const waiting = [...groups.stack, ...groups.tray].filter((v) => v.state === "open" && !v.closed);
+    const surface = surfaceSnapshot([...groups.stack, ...groups.tray]);
     const sending = Object.keys(store.pending).length > 0 || store.outbox.some((i) => i.type === "answer");
     const mood = moodFor({ notes: waiting.map((v) => v.note), quietHours: quiet, sending, cheering: store.cheerUntil > now });
     const unreadChats = Object.values(store.chats).reduce((n, log) => n + unread(log), 0);
-    return { ...groups, quiet, mood, unreadChats };
+    return { ...groups, quiet, mood, unreadChats, surface };
   }, [settings, store, now]);
+
+  const surfaceJson = JSON.stringify(derived.surface);
+  useEffect(() => {
+    if (!ready) return;
+    const snapshot = JSON.parse(surfaceJson) as typeof derived.surface;
+    if (Platform.OS === "ios") liveActivities.setWidgetSnapshot(snapshot);
+    if (Platform.OS === "android") overlay.setSnapshot(snapshot);
+  }, [ready, surfaceJson]);
 
   const statusOf = useCallback(
     (view: NoteView) => cardStatus(view, { pending: store.pending, queued: queuedAnswers(store.outbox), online: online && store.connected }, now),
