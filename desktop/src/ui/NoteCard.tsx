@@ -7,6 +7,7 @@ import {
   CheckIcon,
   ClockIcon,
   CloudOffIcon,
+  ExpandIcon,
   LinkIcon,
   MuteIcon,
   ReplyIcon,
@@ -15,6 +16,7 @@ import {
   UndoIcon,
 } from "./icons.tsx";
 import { Menu, type MenuItem } from "./Menu.tsx";
+import { svgDataUri, svgOf } from "../model/visual.ts";
 
 export const KIND_LABEL: Record<NoteKind, string> = {
   decide: "Decide",
@@ -31,6 +33,7 @@ export type NoteHandlers = {
   undo(): void;
   openLink(): void;
   mute(): void;
+  expand(): void;
 };
 
 type Props = {
@@ -197,6 +200,19 @@ function Steps({ view }: { view: NoteView }) {
   );
 }
 
+function VisualPreview({ view, onExpand }: { view: NoteView; onExpand: () => void }) {
+  const svg = svgOf(view.note);
+  return (
+    <button type="button" className="visual-preview" onClick={onExpand} aria-label={`Expand ${view.note.title}`}>
+      {svg !== undefined ? (
+        <img src={svgDataUri(svg)} alt="" draggable={false} />
+      ) : (
+        <span className="visual-placeholder">Opens in its own window</span>
+      )}
+    </button>
+  );
+}
+
 export function NoteCard({ view, phase, now, selected, replySignal, flyTarget, handlers }: Props) {
   const n = view.note;
   const urgent = isUrgent(view);
@@ -294,6 +310,7 @@ export function NoteCard({ view, phase, now, selected, replySignal, flyTarget, h
       <h3 className="note-title">{n.title}</h3>
       {n.body && n.kind !== "visual" && <p className="note-body">{n.body}</p>}
       {n.kind === "step" && <Steps view={view} />}
+      {n.kind === "visual" && <VisualPreview view={view} onExpand={handlers.expand} />}
 
       {phase.kind === "undo" ? (
         <UndoBar label={phase.pending.intent.label} left={undoLeft(phase.pending, now)} onUndo={handlers.undo} />
@@ -363,6 +380,12 @@ export function NoteCard({ view, phase, now, selected, replySignal, flyTarget, h
               <kbd className="key-hint" aria-hidden="true">
                 R
               </kbd>
+            </button>
+          )}
+          {n.kind === "visual" && (
+            <button type="button" className="button button-quiet" onClick={handlers.expand}>
+              <ExpandIcon />
+              <span>Expand</span>
             </button>
           )}
           {primary && (

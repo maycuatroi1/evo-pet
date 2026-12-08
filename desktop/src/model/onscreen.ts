@@ -1,3 +1,4 @@
+import type { QuietGate } from "./quiet.ts";
 import { isUrgent, type NoteKind, type NoteView, type Settings } from "./types.ts";
 
 export type Layout = {
@@ -34,9 +35,11 @@ export function isMuted(note: NoteView, settings: Pick<Settings, "mutedSources">
 export function wantsPin(
   note: NoteView,
   settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting">,
+  gate: QuietGate = "all",
 ): boolean {
-  if (isMuted(note, settings)) return false;
+  if (isMuted(note, settings) || gate === "none") return false;
   if (isUrgent(note)) return true;
+  if (gate === "urgent") return false;
   if (settings.presenting) return false;
   return settings.onScreen[note.note.kind];
 }
@@ -44,9 +47,10 @@ export function wantsPin(
 export function layout(
   notes: readonly NoteView[],
   settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting" | "maxPinned">,
+  gate: QuietGate = "all",
 ): Layout {
   const open = notes.filter((n) => n.state === "open").sort(compareNotes);
-  const wanted = open.filter((n) => wantsPin(n, settings));
+  const wanted = open.filter((n) => wantsPin(n, settings, gate));
   const max = Math.max(1, Math.floor(settings.maxPinned));
   return {
     pinned: wanted.slice(0, max),

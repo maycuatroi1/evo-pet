@@ -6,6 +6,8 @@ import { isUrgent, type NoteView } from "../model/types.ts";
 import { CloudOffIcon } from "./icons.tsx";
 import { NoteCard, type NoteHandlers } from "./NoteCard.tsx";
 import { Pip } from "./Pip.tsx";
+import { expandVisual } from "./visual.ts";
+import { quietGate } from "../model/quiet.ts";
 import { PresentBar } from "./PresentBar.tsx";
 import { lampNotes, pipMood, useHitRegions, useNoteKeys } from "./hooks.ts";
 import { useEvo } from "./useEvo.ts";
@@ -37,8 +39,8 @@ export function Overlay() {
   const settings = snapshot?.settings;
   const open = useMemo(() => (snapshot?.notes ?? []).filter((n) => n.state === "open"), [snapshot]);
   const plan = useMemo(
-    () => (settings ? layout(open, settings) : { pinned: [], overflow: [], tray: [] }),
-    [open, settings],
+    () => (settings ? layout(open, settings, quietGate(snapshot)) : { pinned: [], overflow: [], tray: [] }),
+    [open, settings, snapshot],
   );
 
   const settling = settlingNotes(life, open).filter((n) => shown.current.includes(n.note.key));
@@ -97,6 +99,7 @@ export function Overlay() {
       const id = n.source?.id;
       if (id) evo.run(() => api.muteSource(id, true));
     },
+    expand: () => evo.run(() => expandVisual(n)),
   });
 
   const phaseFor = (n: NoteView) => phaseOf(n.note.key, life, snapshot ?? { outbox: [], connection: "offline" });

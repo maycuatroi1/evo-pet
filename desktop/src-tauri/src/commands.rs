@@ -1,20 +1,34 @@
 use std::sync::Arc;
 
 use evo_pet_protocol::Answer;
-use tauri::{AppHandle, Manager, State};
+use reqwest::Method;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager, State, Webview};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::account::{self, Linked};
 use crate::clickthrough::{HitRegions, Rect};
+use crate::config::{OnScreen, QuietHours};
 use crate::model::NoteView;
 use crate::outbox::Action;
 use crate::relay::{now_rfc3339, Relay, Snapshot};
-use crate::shell::{self, PANEL, TABS};
+use crate::shell::{self, PAGES, PANEL, TABS};
+use crate::visual::{self, FrameInfo, Frames};
 
 type Relayed<'a> = State<'a, Arc<Relay>>;
 type CommandResult<T = ()> = Result<T, String>;
 
 const MAX_REPLY_CHARS: usize = 4000;
 const MAX_SNOOZE_MINUTES: u32 = 7 * 24 * 60;
+
+fn failed(e: anyhow::Error) -> String {
+    format!("{e:#}")
+}
+
+fn is_web_link(link: &str) -> bool {
+    link.starts_with("https://") || link.starts_with("http://")
+}
 
 fn known(relay: &Relay, key: &str) -> CommandResult<NoteView> {
     relay.note(key).ok_or_else(|| format!("no note {key}"))
@@ -106,11 +120,21 @@ pub async fn finished_notes(relay: Relayed<'_>) -> CommandResult<Vec<NoteView>> 
 pub fn open_link(app: AppHandle, relay: Relayed<'_>, key: String) -> CommandResult {
     let note = known(&relay, &key)?;
     let link = note.note.link.ok_or_else(|| format!("{key} has no link"))?;
-    if !(link.starts_with("https://") || link.starts_with("http://")) {
+    if !is_web_link(&link) {
         return Err("only web links open".into());
     }
     app.opener()
         .open_url(link, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn open_url(app: AppHandle, url: String) -> CommandResult {
+    if !is_web_link(&url) {
+        return Err("only web links open".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -163,4 +187,223 @@ pub fn set_tray_lamp(app: AppHandle, color: Option<String>) -> CommandResult {
         None => None,
     };
     shell::set_tray_lamp(&app, color).map_err(|e| e.to_string())
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SettingsPatch {
+    on_screen: Option<OnScreen>,
+    max_pinned: Option<u8>,
+    quiet_hours: Option<QuietHours>,
+    my_names: Option<Vec<String>>,
+    launch_at_login: Option<bool>,
+}
+
+#[tauri::command]
+pub fn save_settings(app: AppHandle, relay: Relayed<'_>, patch: SettingsPatch) {
+    let settings = relay.update_settings(|s| {
+        if let Some(on_screen) = patch.on_screen {
+            s.on_screen = on_screen;
+        }
+        if let Some(max_pinned) = patch.max_pinned {
+            s.max_pinned = max_pinned;
+        }
+        if let Some(quiet_hours) = patch.quiet_hours {
+            s.quiet_hours = quiet_hours;
+        }
+        if let Some(my_names) = patch.my_names {
+            s.my_names = my_names;
+        }
+        if let Some(launch_at_login) = patch.launch_at_login {
+            s.launch_at_login = launch_at_login;
+        }
+    });
+    if patch.launch_at_login.is_some() {
+        shell::set_launch_at_login(&app, settings.launch_at_login);
+    }
+    shell::sync_tray_items(&app);
+}
+
+#[tauri::command]
+pub fn show_settings(app: AppHandle, page: String) -> CommandResult {
+    if !PAGES.contains(&page.as_str()) {
+        return Err(format!("no settings page {page}"));
+    }
+    shell::show_settings(&app, &page).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn unpair(relay: Relayed<'_>) -> CommandResult {
+    relay.unpair().map_err(failed)
+}
+
+#[tauri::command]
+pub async fn list_sources(relay: Relayed<'_>) -> CommandResult<Value> {
+    relay
+        .call(Method::GET, &["v1", "sources"], &[], None)
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn create_source(relay: Relayed<'_>, name: String) -> CommandResult<Value> {
+    relay
+        .call(
+            Method::POST,
+            &["v1", "sources"],
+            &[],
+            Some(json!({ "name": name.trim() })),
+        )
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn rotate_source(
+    relay: Relayed<'_>,
+    source_id: String,
+    hub_code: Option<String>,
+) -> CommandResult<Value> {
+    let hub_code = hub_code.filter(|c| !c.trim().is_empty());
+    account::rotate_source(&relay, &source_id, hub_code.as_deref())
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn delete_source(relay: Relayed<'_>, source_id: String) -> CommandResult {
+    relay
+        .call(Method::DELETE, &["v1", "sources", &source_id], &[], None)
+        .await
+        .map(|_| ())
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn create_cli_token(relay: Relayed<'_>, name: String) -> CommandResult<Value> {
+    relay
+        .call(
+            Method::POST,
+            &["v1", "cli-tokens"],
+            &[],
+            Some(json!({ "name": name.trim() })),
+        )
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn link_hub(relay: Relayed<'_>, hub_url: String, code: String) -> CommandResult<Linked> {
+    account::link_hub(&relay, &hub_url, &code)
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn list_devices(relay: Relayed<'_>) -> CommandResult<Value> {
+    relay
+        .call(Method::GET, &["v1", "devices"], &[], None)
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn delete_device(relay: Relayed<'_>, device_id: String) -> CommandResult {
+    relay
+        .call(Method::DELETE, &["v1", "devices", &device_id], &[], None)
+        .await
+        .map(|_| ())
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn create_pairing_code(relay: Relayed<'_>) -> CommandResult<Value> {
+    relay
+        .call(Method::POST, &["v1", "pairing-codes"], &[], Some(json!({})))
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn chat_messages(
+    relay: Relayed<'_>,
+    chat: String,
+    since: Option<i64>,
+) -> CommandResult<Value> {
+    relay
+        .call(
+            Method::GET,
+            &["v1", "chats", &chat, "messages"],
+            &[("since", since.unwrap_or(0).to_string())],
+            None,
+        )
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn send_message(relay: Relayed<'_>, chat: String, text: String) -> CommandResult<Value> {
+    account::send_message(&relay, &chat, &text)
+        .await
+        .map_err(failed)
+}
+
+#[tauri::command]
+pub async fn open_visual(
+    app: AppHandle,
+    relay: Relayed<'_>,
+    key: String,
+    html: String,
+) -> CommandResult {
+    let note = known(&relay, &key)?;
+    let link = note.note.link.filter(|l| is_web_link(l));
+    visual::open(&app, key, note.note.title, link, html).map_err(failed)
+}
+
+#[tauri::command]
+pub fn visual_frame(webview: Webview, frames: State<'_, Frames>) -> CommandResult<FrameInfo> {
+    let id = visual::bar_frame(&webview)?;
+    frames
+        .info(id)
+        .ok_or_else(|| "this visual is closed".into())
+}
+
+#[tauri::command]
+pub fn visual_pin(webview: Webview, frames: State<'_, Frames>, pinned: bool) -> CommandResult {
+    let id = visual::bar_frame(&webview)?;
+    webview
+        .window()
+        .set_always_on_top(pinned)
+        .map_err(|e| e.to_string())?;
+    frames.set_pinned(id, pinned);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn visual_open_browser(
+    app: AppHandle,
+    webview: Webview,
+    frames: State<'_, Frames>,
+) -> CommandResult {
+    let id = visual::bar_frame(&webview)?;
+    let (info, html) = frames.page(id).ok_or("this visual is closed")?;
+    if let Some(link) = info.link {
+        return app
+            .opener()
+            .open_url(link, None::<&str>)
+            .map_err(|e| e.to_string());
+    }
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(format!("visual-{id}.html"));
+    std::fs::write(&path, html).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn visual_close(webview: Webview) -> CommandResult {
+    visual::bar_frame(&webview)?;
+    webview.window().close().map_err(|e| e.to_string())
 }

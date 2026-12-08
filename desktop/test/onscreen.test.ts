@@ -63,3 +63,10 @@ test("on screen rules follow the settings", () => {
   });
   assert.deepEqual(keys(plan.pinned), ["a"]);
 });
+
+test("quiet hours pin only urgent notes, or none when urgent notes are held too", () => {
+  const notes = [note("a", "decide"), note("b", "do", { urgent: true }), note("c", "step")];
+  assert.deepEqual(keys(layout(notes, settings, "urgent").pinned), ["b"]);
+  assert.deepEqual(keys(layout(notes, settings, "none").pinned), []);
+  assert.equal(layout(notes, settings, "none").tray.length, 3);
+});

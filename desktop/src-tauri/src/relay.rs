@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use anyhow::Context;
+use evo_pet_protocol::ChatMessage;
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -18,6 +19,7 @@ use crate::config::{ConfigStore, Credentials, Settings};
 use crate::display::DisplayMode;
 use crate::model::{kind_name, Chat, ChatSummary, Event, NoteView, OPEN};
 use crate::outbox::{classify, Action, Outbox, Outcome, Queued};
+use crate::quiet::{self, Quiet};
 
 pub const SNAPSHOT_EVENT: &str = "evo://snapshot";
 const MIN_BACKOFF: Duration = Duration::from_secs(1);
@@ -28,6 +30,54 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
 const KEPT_FINISHED: usize = 100;
 const KEPT_REJECTIONS: usize = 20;
 const KEPT_ANSWERED_HERE: usize = 200;
+const QUIET_TICK: Duration = Duration::from_secs(30);
+
+#[derive(Debug)]
+pub struct RelayError {
+    pub status: u16,
+    pub message: String,
+}
+
+impl std::fmt::Display for RelayError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} ({})", self.message, self.status)
+    }
+}
+
+impl std::error::Error for RelayError {}
+
+pub fn status_of(error: &anyhow::Error) -> Option<u16> {
+    error.downcast_ref::<RelayError>().map(|e| e.status)
+}
+
+pub async fn read_reply(response: reqwest::Response) -> anyhow::Result<serde_json::Value> {
+    let status = response.status();
+    let text = response.text().await?;
+    if !status.is_success() {
+        let message = serde_json::from_str::<serde_json::Value>(&text)
+            .ok()
+            .and_then(|v| v["message"].as_str().map(str::to_string))
+            .unwrap_or_else(|| status.canonical_reason().unwrap_or("error").to_string());
+        return Err(RelayError {
+            status: status.as_u16(),
+            message,
+        }
+        .into());
+    }
+    if text.trim().is_empty() {
+        return Ok(serde_json::Value::Null);
+    }
+    Ok(serde_json::from_str(&text)?)
+}
+
+pub fn api_url(base: &str, segments: &[&str]) -> anyhow::Result<Url> {
+    let mut url = Url::parse(base).context("relay URL")?;
+    url.path_segments_mut()
+        .map_err(|()| anyhow::anyhow!("relay URL cannot take a path"))?
+        .pop_if_empty()
+        .extend(segments);
+    Ok(url)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,6 +109,7 @@ pub struct Snapshot {
     pub settings: Settings,
     pub display: DisplayMode,
     pub paired: bool,
+    pub quiet: Quiet,
 }
 
 struct State {
@@ -71,6 +122,8 @@ struct State {
     answered_here: VecDeque<String>,
     settings: Settings,
     credentials: Credentials,
+    focus: Option<bool>,
+    quiet: Quiet,
 }
 
 pub struct Relay {
@@ -171,8 +224,10 @@ impl Relay {
                 outbox,
                 rejections: VecDeque::new(),
                 answered_here: VecDeque::new(),
+                quiet: quiet::evaluate(&settings, None),
                 settings,
                 credentials,
+                focus: None,
             }),
             flush: Notify::new(),
             reconnect: Notify::new(),
@@ -203,6 +258,7 @@ impl Relay {
             settings: state.settings.clone(),
             display: self.display,
             paired: state.credentials.device_token.is_some(),
+            quiet: state.quiet,
         }
     }
 
@@ -216,7 +272,11 @@ impl Relay {
         self.lock().notes.get(key).cloned()
     }
 
-    fn endpoint(&self) -> Option<(String, String)> {
+    pub fn http(&self) -> &reqwest::Client {
+        &self.http
+    }
+
+    pub fn endpoint(&self) -> Option<(String, String)> {
         let state = self.lock();
         Some((
             state.settings.relay_url.clone()?,
@@ -243,6 +303,7 @@ impl Relay {
             let mut next = state.settings.clone();
             change(&mut next);
             state.settings = next.normalized();
+            state.quiet = quiet::evaluate(&state.settings, state.focus);
             (state.settings.clone(), state.settings.relay_url != before)
         };
         if let Err(e) = self.store.save_settings(&settings) {
@@ -263,6 +324,11 @@ impl Relay {
         .normalized()
         .relay_url
         .context("a relay URL is needed")?;
+        let code = if code.starts_with("evp_c_") {
+            self.mint_pairing_code(&base, code).await?
+        } else {
+            code.to_string()
+        };
         let platform = match std::env::consts::OS {
             os @ ("macos" | "windows" | "linux") => os,
             _ => "other",
@@ -296,6 +362,100 @@ impl Relay {
         Ok(())
     }
 
+    async fn mint_pairing_code(&self, base: &str, cli_token: &str) -> anyhow::Result<String> {
+        let response = self
+            .http
+            .post(api_url(base, &["v1", "pairing-codes"])?)
+            .bearer_auth(cli_token)
+            .json(&serde_json::json!({}))
+            .send()
+            .await?;
+        let minted = read_reply(response).await?;
+        Ok(minted["code"]
+            .as_str()
+            .context("the relay returned no pairing code")?
+            .to_string())
+    }
+
+    pub fn unpair(&self) -> anyhow::Result<()> {
+        let credentials = Credentials::default();
+        self.store.save_credentials(&credentials)?;
+        {
+            let mut state = self.lock();
+            state.credentials = credentials;
+            state.seq = 0;
+            state.notes.clear();
+            state.chats.clear();
+        }
+        self.reconnect.notify_one();
+        self.emit();
+        Ok(())
+    }
+
+    pub async fn call(
+        &self,
+        method: reqwest::Method,
+        segments: &[&str],
+        query: &[(&str, String)],
+        body: Option<serde_json::Value>,
+    ) -> anyhow::Result<serde_json::Value> {
+        let (base, token) = self.endpoint().context("not paired with a relay")?;
+        let mut url = api_url(&base, segments)?;
+        if !query.is_empty() {
+            url.query_pairs_mut().extend_pairs(query);
+        }
+        let mut request = self.http.request(method, url).bearer_auth(&token);
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        read_reply(request.send().await?).await
+    }
+
+    pub fn note_chat_message(&self, source_id: &str, message: ChatMessage) {
+        {
+            let mut state = self.lock();
+            let summary = state
+                .chats
+                .entry(message.chat.clone())
+                .or_insert_with(|| ChatSummary {
+                    id: message.chat.clone(),
+                    source: crate::model::SourceRef {
+                        id: source_id.to_string(),
+                        name: String::new(),
+                    },
+                    last: None,
+                });
+            if summary
+                .last
+                .as_ref()
+                .map_or(true, |last| last.sent_at <= message.sent_at)
+            {
+                summary.last = Some(message);
+            }
+        }
+        self.emit();
+    }
+
+    async fn run_quiet(self: Arc<Self>) {
+        loop {
+            let focus = tauri::async_runtime::spawn_blocking(quiet::focus_mode)
+                .await
+                .unwrap_or(None);
+            let changed = {
+                let mut state = self.lock();
+                state.focus = focus;
+                let next = quiet::evaluate(&state.settings, focus);
+                let changed = next != state.quiet;
+                state.quiet = next;
+                changed
+            };
+            if changed {
+                self.emit();
+            }
+            tokio::time::sleep(QUIET_TICK).await;
+        }
+    }
+
     pub fn enqueue(&self, key: &str, action: Action) {
         {
             let mut state = self.lock();
@@ -315,6 +475,7 @@ impl Relay {
     pub fn start(self: &Arc<Self>) {
         tauri::async_runtime::spawn(Arc::clone(self).run_socket());
         tauri::async_runtime::spawn(Arc::clone(self).run_outbox());
+        tauri::async_runtime::spawn(Arc::clone(self).run_quiet());
     }
 
     async fn run_socket(self: Arc<Self>) {
@@ -396,21 +557,8 @@ impl Relay {
                 {
                     let mut state = self.lock();
                     state.seq = state.seq.max(seq);
-                    let summary =
-                        state
-                            .chats
-                            .entry(message.chat.clone())
-                            .or_insert_with(|| ChatSummary {
-                                id: message.chat.clone(),
-                                source: crate::model::SourceRef {
-                                    id: source_id.clone(),
-                                    name: String::new(),
-                                },
-                                last: None,
-                            });
-                    summary.last = Some(message);
                 }
-                self.emit();
+                self.note_chat_message(&source_id, message);
                 false
             }
             Event::Ready { seq } => {
@@ -440,7 +588,7 @@ impl Relay {
                 return;
             }
             let alert = self.display == DisplayMode::TrayOnly
-                && alerts::should_alert(state.notes.get(&key), &note, &state.settings);
+                && alerts::should_alert(state.notes.get(&key), &note, &state.settings, state.quiet);
             state.notes.insert(key, note.clone());
             prune_finished(&mut state.notes);
             alert.then_some(note)

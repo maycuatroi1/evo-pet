@@ -1,3 +1,4 @@
+mod account;
 mod alerts;
 mod clickthrough;
 mod commands;
@@ -5,8 +6,10 @@ mod config;
 mod display;
 mod model;
 mod outbox;
+mod quiet;
 mod relay;
 mod shell;
+mod visual;
 
 use tauri::Manager;
 use tauri_plugin_autostart::MacosLauncher;
@@ -15,6 +18,7 @@ use tauri_plugin_global_shortcut::{Builder as ShortcutBuilder, ShortcutState};
 use crate::clickthrough::HitRegions;
 use crate::config::ConfigStore;
 use crate::relay::Relay;
+use crate::visual::Frames;
 
 const FOCUS_SHORTCUT: &str = "Alt+Space";
 
@@ -42,6 +46,8 @@ pub fn run() {
                 .build(),
         )
         .manage(HitRegions::default())
+        .manage(Frames::default())
+        .register_uri_scheme_protocol(visual::SCHEME, visual::respond)
         .invoke_handler(tauri::generate_handler![
             commands::snapshot,
             commands::answer,
@@ -51,6 +57,7 @@ pub fn run() {
             commands::reopen,
             commands::finished_notes,
             commands::open_link,
+            commands::open_url,
             commands::mute_source,
             commands::set_presenting,
             commands::set_hit_regions,
@@ -58,6 +65,25 @@ pub fn run() {
             commands::show_panel,
             commands::hide_panel,
             commands::set_tray_lamp,
+            commands::save_settings,
+            commands::show_settings,
+            commands::unpair,
+            commands::list_sources,
+            commands::create_source,
+            commands::rotate_source,
+            commands::delete_source,
+            commands::create_cli_token,
+            commands::link_hub,
+            commands::list_devices,
+            commands::delete_device,
+            commands::create_pairing_code,
+            commands::chat_messages,
+            commands::send_message,
+            commands::open_visual,
+            commands::visual_frame,
+            commands::visual_pin,
+            commands::visual_open_browser,
+            commands::visual_close,
         ])
         .setup(move |app| {
             #[cfg(target_os = "macos")]

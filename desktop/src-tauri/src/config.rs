@@ -45,6 +45,30 @@ impl OnScreen {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+pub struct QuietHours {
+    pub enabled: bool,
+    pub start: String,
+    pub end: String,
+    pub days: Vec<u8>,
+    pub allow_urgent: bool,
+    pub follow_focus: bool,
+}
+
+impl Default for QuietHours {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            start: "22:00".into(),
+            end: "07:00".into(),
+            days: (0..7).collect(),
+            allow_urgent: true,
+            follow_focus: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub relay_url: Option<String>,
     pub on_screen: OnScreen,
@@ -52,6 +76,8 @@ pub struct Settings {
     pub muted_sources: Vec<String>,
     pub presenting: bool,
     pub launch_at_login: bool,
+    pub quiet_hours: QuietHours,
+    pub my_names: Vec<String>,
 }
 
 impl Default for Settings {
@@ -63,6 +89,8 @@ impl Default for Settings {
             muted_sources: Vec::new(),
             presenting: false,
             launch_at_login: true,
+            quiet_hours: QuietHours::default(),
+            my_names: Vec::new(),
         }
     }
 }
@@ -76,6 +104,16 @@ impl Settings {
             .relay_url
             .map(|u| u.trim().trim_end_matches('/').to_string())
             .filter(|u| !u.is_empty());
+        self.quiet_hours.days.retain(|d| *d < 7);
+        self.quiet_hours.days.sort_unstable();
+        self.quiet_hours.days.dedup();
+        self.my_names = self
+            .my_names
+            .iter()
+            .map(|n| n.trim().trim_start_matches('@').to_string())
+            .filter(|n| !n.is_empty())
+            .collect();
+        self.my_names.dedup();
         self
     }
 
@@ -209,6 +247,22 @@ mod tests {
             store.load_credentials().device_token.as_deref(),
             Some("evp_d_x")
         );
+    }
+
+    #[test]
+    fn quiet_hours_keep_valid_days_and_names_lose_the_at_sign() {
+        let s = Settings {
+            quiet_hours: QuietHours {
+                days: vec![6, 1, 9, 1],
+                ..QuietHours::default()
+            },
+            my_names: vec![" @an ".into(), String::new()],
+            ..Settings::default()
+        }
+        .normalized();
+        assert_eq!(s.quiet_hours.days, vec![1, 6]);
+        assert_eq!(s.my_names, vec!["an".to_string()]);
+        assert!(Settings::default().quiet_hours.allow_urgent);
     }
 
     #[test]

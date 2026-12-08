@@ -12,7 +12,7 @@ export function lampNotes(notes: readonly NoteView[]): LampNote[] {
 
 export function pipMood(snapshot: Snapshot | undefined, life: Life, open: readonly NoteView[], now: number): PipMood {
   const sending = snapshot?.connection === "online" && (snapshot.outbox.length > 0 || Object.keys(life.mine).length > 0);
-  return moodFor({ notes: lampNotes(open), sending, cheering: isCheering(life, now), quietHours: snapshot?.connection === "unpaired" });
+  return moodFor({ notes: lampNotes(open), sending, cheering: isCheering(life, now), quietHours: snapshot?.connection === "unpaired" || snapshot?.quiet.active === true });
 }
 
 export function trayLamp(mood: PipMood, open: readonly NoteView[]): string | null {

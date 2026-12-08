@@ -16,6 +16,9 @@ pub const PANEL: &str = "panel";
 pub const TAB_EVENT: &str = "evo://tab";
 pub const FOCUS_EVENT: &str = "evo://focus";
 pub const TABS: [&str; 3] = ["notes", "chats", "done"];
+pub const SETTINGS: &str = "settings";
+pub const PAGE_EVENT: &str = "evo://page";
+pub const PAGES: [&str; 5] = ["setup", "sources", "on-screen", "quiet-hours", "devices"];
 const TRAY_ID: &str = "evo-pet";
 const PANEL_WIDTH: f64 = 380.0;
 const PANEL_HEIGHT: f64 = 560.0;
@@ -202,6 +205,28 @@ pub fn show_panel(app: &AppHandle, tab: &str, anchor: Option<Area>) -> tauri::Re
     panel.set_focus()
 }
 
+pub fn show_settings(app: &AppHandle, page: &str) -> tauri::Result<()> {
+    let window = match app.get_webview_window(SETTINGS) {
+        Some(window) => window,
+        None => WebviewWindowBuilder::new(
+            app,
+            SETTINGS,
+            WebviewUrl::App(format!("index.html#{page}").into()),
+        )
+        .title("evo-pet settings")
+        .inner_size(880.0, 640.0)
+        .min_inner_size(640.0, 480.0)
+        .build()?,
+    };
+    if let Some(panel) = app.get_webview_window(PANEL) {
+        let _ = panel.hide();
+    }
+    window.emit(PAGE_EVENT, page)?;
+    window.show()?;
+    window.unminimize()?;
+    window.set_focus()
+}
+
 fn toggle_panel(app: &AppHandle, anchor: Option<Area>) -> tauri::Result<()> {
     match app.get_webview_window(PANEL) {
         Some(panel) if panel.is_visible()? => panel.hide(),
@@ -245,6 +270,7 @@ fn on_menu(app: &AppHandle, event: MenuEvent) {
     let relay = app.state::<Arc<Relay>>();
     let result = match event.id().as_ref() {
         id @ ("notes" | "chats" | "done") => show_panel(app, id, None),
+        "settings" => show_settings(app, "setup"),
         "presenting" => {
             relay.update_settings(|s| s.presenting = !s.presenting);
             Ok(())
@@ -290,6 +316,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
             &MenuItem::with_id(app, "notes", "Notes", true, None::<&str>)?,
             &MenuItem::with_id(app, "chats", "Chats", true, None::<&str>)?,
             &MenuItem::with_id(app, "done", "Done", true, None::<&str>)?,
+            &MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &presenting,
             &login,

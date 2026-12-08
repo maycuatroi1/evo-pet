@@ -1,0 +1,46 @@
+[[set]]
+identifier = "shell"
+description = "The overlay, the panel and the settings window: every command but the visual toolbar's."
+permissions = [
+  "allow-snapshot",
+  "allow-answer",
+  "allow-pair",
+  "allow-snooze",
+  "allow-done",
+  "allow-reopen",
+  "allow-finished-notes",
+  "allow-open-link",
+  "allow-open-url",
+  "allow-mute-source",
+  "allow-set-presenting",
+  "allow-set-hit-regions",
+  "allow-release-focus",
+  "allow-show-panel",
+  "allow-hide-panel",
+  "allow-set-tray-lamp",
+  "allow-save-settings",
+  "allow-show-settings",
+  "allow-unpair",
+  "allow-list-sources",
+  "allow-create-source",
+  "allow-rotate-source",
+  "allow-delete-source",
+  "allow-create-cli-token",
+  "allow-link-hub",
+  "allow-list-devices",
+  "allow-delete-device",
+  "allow-create-pairing-code",
+  "allow-chat-messages",
+  "allow-send-message",
+  "allow-open-visual",
+]
+
+[[set]]
+identifier = "visual-bar"
+description = "The toolbar above a visual: pin, open in a browser, close."
+permissions = [
+  "allow-visual-frame",
+  "allow-visual-pin",
+  "allow-visual-open-browser",
+  "allow-visual-close",
+]

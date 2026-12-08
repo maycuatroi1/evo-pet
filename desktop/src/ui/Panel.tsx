@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { api, errorText, onTab, type Tab, TABS } from "../bridge.ts";
 import { phaseOf, settlingNotes } from "../model/lifecycle.ts";
 import { layout } from "../model/onscreen.ts";
+import { defaultQuietHours } from "../model/quiet.ts";
 import { ago } from "../model/time.ts";
-import type { ChatSummary, Connection, NoteView, Settings, Snapshot } from "../model/types.ts";
-import { CloseIcon, UndoIcon } from "./icons.tsx";
+import type { Connection, NoteView, Settings, Snapshot } from "../model/types.ts";
+import { Chats } from "./Chat.tsx";
+import { CloseIcon, GearIcon, UndoIcon } from "./icons.tsx";
 import { KIND_LABEL, NoteCard, type NoteHandlers } from "./NoteCard.tsx";
 import { Pairing } from "./Pairing.tsx";
 import { Pip } from "./Pip.tsx";
+import { expandVisual } from "./visual.ts";
 import { lampNotes, pipMood, trayLamp, useNoteKeys } from "./hooks.ts";
 import { useEvo, type Evo } from "./useEvo.ts";
 
@@ -18,6 +21,8 @@ const FALLBACK: Settings = {
   mutedSources: [],
   presenting: false,
   launchAtLogin: true,
+  quietHours: defaultQuietHours,
+  myNames: [],
 };
 
 const TAB_LABEL: Record<Tab, string> = { notes: "Notes", chats: "Chats", done: "Done" };
@@ -63,6 +68,7 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
       const id = n.source?.id;
       if (id) evo.run(() => api.muteSource(id, true));
     },
+    expand: () => evo.run(() => expandVisual(n)),
   });
 
   if (shown.length === 0) return <Empty text="All clear" />;
@@ -100,36 +106,6 @@ function MutedSources({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-function ChatsTab({ chats, now }: { chats: ChatSummary[]; now: number }) {
-  if (chats.length === 0) return <Empty text="No chats" />;
-  const sorted = [...chats].sort((a, b) => (b.last?.sent_at ?? "").localeCompare(a.last?.sent_at ?? ""));
-  return (
-    <ul className="rows">
-      {sorted.map((c) => (
-        <li key={c.id} className="row row-chat">
-          <span className="avatar" aria-hidden="true">
-            {c.source.name.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="row-main">
-            <span className="row-title">{c.source.name}</span>
-            {c.last && (
-              <span className="row-sub">
-                {c.last.from === "owner" ? "You: " : ""}
-                {c.last.text}
-              </span>
-            )}
-          </span>
-          {c.last && (
-            <time className="row-time" dateTime={c.last.sent_at}>
-              {ago(c.last.sent_at, now)}
-            </time>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -236,6 +212,9 @@ export function Panel() {
             {queued > 0 && `, ${queued} queued`}
           </span>
         </div>
+        <button type="button" className="icon-button" aria-label="Settings" onClick={() => evo.run(() => api.showSettings("setup"))}>
+          <GearIcon />
+        </button>
         <button type="button" className="icon-button" aria-label="Close" onClick={() => evo.run(api.hidePanel)}>
           <CloseIcon />
         </button>
@@ -265,7 +244,7 @@ export function Panel() {
           </div>
           <main className="panel-body" role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
             {tab === "notes" && <NotesTab evo={evo} snapshot={snapshot} open={open} />}
-            {tab === "chats" && <ChatsTab chats={snapshot.chats} now={now} />}
+            {tab === "chats" && <Chats evo={evo} snapshot={snapshot} />}
             {tab === "done" && <DoneTab evo={evo} snapshot={snapshot} />}
           </main>
         </>

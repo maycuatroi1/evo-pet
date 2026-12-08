@@ -29,6 +29,8 @@ export const settings: Settings = {
   mutedSources: [],
   presenting: false,
   launchAtLogin: true,
+  quietHours: { enabled: false, start: "22:00", end: "07:00", days: [0, 1, 2, 3, 4, 5, 6], allowUrgent: true, followFocus: true },
+  myNames: [],
 };
 
 export function snapshot(notes: NoteView[], extra: Partial<Snapshot> = {}): Snapshot {
@@ -42,6 +44,7 @@ export function snapshot(notes: NoteView[], extra: Partial<Snapshot> = {}): Snap
     settings,
     display: "overlay",
     paired: true,
+    quiet: { active: false, schedule: false, focus: null },
     ...extra,
   };
 }

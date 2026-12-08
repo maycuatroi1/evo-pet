@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "What the overlay and the panel may call",
-  "windows": ["overlay", "panel"],
-  "permissions": ["core:event:default", "core:window:allow-hide"]
+  "description": "What the overlay, the panel and the settings window may call",
+  "windows": ["overlay", "panel", "settings"],
+  "permissions": ["core:event:default", "core:window:allow-hide", "shell"]
 }

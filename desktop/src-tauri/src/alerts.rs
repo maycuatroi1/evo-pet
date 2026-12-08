@@ -1,5 +1,6 @@
 use crate::config::Settings;
 use crate::model::NoteView;
+use crate::quiet::Quiet;
 
 pub fn pins(note: &NoteView, settings: &Settings) -> bool {
     note.is_open()
@@ -7,8 +8,16 @@ pub fn pins(note: &NoteView, settings: &Settings) -> bool {
         && (note.urgent() || settings.on_screen.pins(note.note.kind))
 }
 
-pub fn should_alert(previous: Option<&NoteView>, next: &NoteView, settings: &Settings) -> bool {
-    if !pins(next, settings) || (settings.presenting && !next.urgent()) {
+pub fn should_alert(
+    previous: Option<&NoteView>,
+    next: &NoteView,
+    settings: &Settings,
+    quiet: Quiet,
+) -> bool {
+    if !pins(next, settings)
+        || (settings.presenting && !next.urgent())
+        || !quiet.allows(next.urgent(), settings)
+    {
         return false;
     }
     match previous {
@@ -35,20 +44,72 @@ mod tests {
     #[test]
     fn new_pinned_kinds_alert_and_tray_kinds_do_not() {
         let s = Settings::default();
-        assert!(should_alert(None, &note("decide", "open", false), &s));
-        assert!(should_alert(None, &note("step", "open", false), &s));
-        assert!(!should_alert(None, &note("fyi", "open", false), &s));
-        assert!(should_alert(None, &note("fyi", "open", true), &s));
+        assert!(should_alert(
+            None,
+            &note("decide", "open", false),
+            &s,
+            Quiet::default()
+        ));
+        assert!(should_alert(
+            None,
+            &note("step", "open", false),
+            &s,
+            Quiet::default()
+        ));
+        assert!(!should_alert(
+            None,
+            &note("fyi", "open", false),
+            &s,
+            Quiet::default()
+        ));
+        assert!(should_alert(
+            None,
+            &note("fyi", "open", true),
+            &s,
+            Quiet::default()
+        ));
     }
 
     #[test]
     fn updates_alert_only_when_a_note_reopens_or_turns_urgent() {
         let s = Settings::default();
         let open = note("do", "open", false);
-        assert!(!should_alert(Some(&open), &open, &s));
-        assert!(should_alert(Some(&note("do", "snoozed", false)), &open, &s));
-        assert!(should_alert(Some(&open), &note("do", "open", true), &s));
-        assert!(!should_alert(None, &note("do", "done", false), &s));
+        assert!(!should_alert(Some(&open), &open, &s, Quiet::default()));
+        assert!(should_alert(
+            Some(&note("do", "snoozed", false)),
+            &open,
+            &s,
+            Quiet::default()
+        ));
+        assert!(should_alert(
+            Some(&open),
+            &note("do", "open", true),
+            &s,
+            Quiet::default()
+        ));
+        assert!(!should_alert(
+            None,
+            &note("do", "done", false),
+            &s,
+            Quiet::default()
+        ));
+    }
+
+    #[test]
+    fn quiet_hours_let_only_urgent_notes_through() {
+        let s = Settings::default();
+        let quiet = Quiet {
+            active: true,
+            schedule: true,
+            focus: None,
+        };
+        assert!(!should_alert(
+            None,
+            &note("decide", "open", false),
+            &s,
+            quiet
+        ));
+        assert!(should_alert(None, &note("decide", "open", true), &s, quiet));
     }
 
     #[test]
@@ -57,7 +118,12 @@ mod tests {
             muted_sources: vec!["s1".into()],
             ..Settings::default()
         };
-        assert!(!should_alert(None, &note("decide", "open", true), &muted));
+        assert!(!should_alert(
+            None,
+            &note("decide", "open", true),
+            &muted,
+            Quiet::default()
+        ));
         let presenting = Settings {
             presenting: true,
             ..Settings::default()
@@ -65,12 +131,14 @@ mod tests {
         assert!(!should_alert(
             None,
             &note("decide", "open", false),
-            &presenting
+            &presenting,
+            Quiet::default()
         ));
         assert!(should_alert(
             None,
             &note("decide", "open", true),
-            &presenting
+            &presenting,
+            Quiet::default()
         ));
     }
 }
