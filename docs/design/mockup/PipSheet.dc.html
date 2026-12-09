@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip: character sheet</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 36px 44px; background: #FFFBF0; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex; gap: 28px">
+
+<section aria-label="Try Pip" style="width: 620px; flex: none; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 44px; line-height: 1">Pip</h1>
+<div style="flex: 1; position: relative; background: #FFF3C4; border: 2px solid #1F2430; border-radius: 22px; box-shadow: 6px 6px 0 #1F2430; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 46px; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #F4E3A6; border-top: 2px solid #1F2430"></div>
+<div style="position: relative">
+<dc-import name="Pip" mood="{{mood}}" size="340" hint-size="340px,383px"></dc-import>
+</div>
+</div>
+<div role="group" aria-label="Mood" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="6">
+<button onClick="{{m.pick}}" style="{{m.style}}">{{m.name}}</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Moods" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding-top: 60px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+<figure style="margin: 0; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px; box-shadow: {{t.shadow}}; padding: 12px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<dc-import name="Pip" mood="{{t.mood}}" size="140" hint-size="140px,158px"></dc-import>
+<figcaption style="text-align: center"><div style="font-weight: 800; font-size: 16px">{{t.name}}</div><div style="font-size: 13px; font-weight: 600; color: #4A4F5C">{{t.when}}</div></figcaption>
+</figure>
+</sc-for>
+</div>
+<ul style="margin: 0; padding: 16px 20px 16px 36px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.45">
+<li>The light on the leaf takes the colour of the most urgent note.</li>
+<li>The belly pocket holds the top note; tap Pip to pull it out.</li>
+<li>Always: breathes, blinks every 4 s, the leaf sways.</li>
+<li>Urgent shakes for 3 s, then settles into Has work with an orange light.</li>
+<li>Reduce motion: Pip holds still, moods change only the face and the light.</li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { mood: 'work' }; }
+renderVals() {
+const defs = [
+{ mood: 'idle', name: 'All clear', when: 'nothing open' },
+{ mood: 'work', name: 'Has work', when: 'notes open' },
+{ mood: 'urgent', name: 'Urgent', when: 'urgent or overdue' },
+{ mood: 'sending', name: 'Sending', when: 'your answer is on its way' },
+{ mood: 'sleep', name: 'Quiet hours', when: 'urgent still wakes it' },
+{ mood: 'cheer', name: 'Cheer', when: 'the last note is done' }
+];
+const cur = this.state.mood;
+const moods = defs.map((d) => ({
+...d,
+pick: () => this.setState({ mood: d.mood }),
+style: 'min-height: 44px; border: 2px solid #1F2430; border-radius: 99px; font-weight: 800; font-size: 14px; ' + (cur === d.mood ? 'background: #1F2430; color: #FFFFFF' : 'background: #FFFFFF; color: #1F2430')
+}));
+const tiles = defs.map((d) => ({ ...d, shadow: d.mood === 'urgent' ? '4px 4px 0 #F2701F' : '4px 4px 0 #1F2430' }));
+return { mood: cur, moods, tiles };
+}
+}
+</script>
+</body>
+</html>

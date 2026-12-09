@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "visual-bar",
+  "description": "The toolbar webview above a visual; the visual's own webview has no capability",
+  "webviews": ["visualbar-*"],
+  "permissions": ["visual-bar"]
+}

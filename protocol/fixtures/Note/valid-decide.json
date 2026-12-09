@@ -1,0 +1,1 @@
+{"kind":"decide","key":"deploy/42","title":"Deploy now or after the backup?","options":[{"id":"now","label":"Deploy now"},{"id":"wait","label":"Wait"}],"recommended":"now","reply":{"url":"https://ci.example.com/hooks/answer"},"urgent":true,"due":"2030-01-01T10:00:00Z","source":"ci"}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keys and presenting</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 720px; height: 640px; box-sizing: border-box; padding: 32px; background: #EEF1F5; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 24px">Keys</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 6px 16px; align-items: center">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="6">
+<dt style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{k.caps}}" as="c" hint-placeholder-count="2">
+<kbd style="min-width: 30px; min-height: 30px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border: 2px solid #1F2430; border-radius: 8px; background: #FFFFFF; box-shadow: 0 2px 0 #1F2430; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{c}}</kbd>
+</sc-for>
+</dt>
+<dd style="margin: 0; font-size: 15px; font-weight: 700">{{k.does}}</dd>
+</sc-for>
+</dl>
+
+<h2 style="margin: 16px 0 0; font-family: 'Baloo 2', sans-serif; font-size: 24px">While you present</h2>
+<div aria-label="Screen while presenting: notes and Pip hidden, urgent as a thin bar" style="position: relative; height: 210px; border: 2px solid #1F2430; border-radius: 12px; background: #2A2F3A; overflow: hidden">
+<div aria-hidden="true" style="position: absolute; left: 60px; top: 70px; right: 60px; display: flex; flex-direction: column; gap: 12px">
+<div style="height: 22px; width: 50%; background: #4A5164; border-radius: 6px"></div>
+<div style="height: 12px; width: 80%; background: #3A4050; border-radius: 6px"></div>
+<div style="height: 12px; width: 66%; background: #3A4050; border-radius: 6px"></div>
+</div>
+<div style="position: absolute; top: 10px; left: 50%; margin-left: -200px; width: 400px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 99px; box-shadow: 3px 3px 0 #F2701F; padding: 4px 4px 4px 14px">
+<span style="flex: none; width: 10px; height: 10px; border-radius: 99px; background: #F2701F; border: 2px solid #1F2430"></span>
+<span style="flex: 1; min-width: 0; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Disk 91% on build-01</span>
+<button style="min-height: 32px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 12px">Ack</button>
+<button style="min-height: 32px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; color: #1F2430; font-weight: 800; font-size: 12px">Later</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":640}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+keys: [
+{ caps: ['⌥ Space', 'Alt Space'], does: 'Open or close the tray' },
+{ caps: ['1', '2', '3'], does: 'Pick an option on the top note' },
+{ caps: ['R'], does: 'Reply in words' },
+{ caps: ['C'], does: 'Open the chat' },
+{ caps: ['Z'], does: 'Snooze 30 min' },
+{ caps: ['↑', '↓'], does: 'Move between notes' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/evo-pet/1/schema.json",
+  "title": "evo-pet/1",
+  "description": "The evo-pet/1 wire protocol. Single source of truth: the TypeScript package @evo-pet/protocol and the Rust crate evo-pet-protocol are checked against this file.",
+  "anyOf": [
+    { "$ref": "#/$defs/Note" },
+    { "$ref": "#/$defs/StepUpdate" },
+    { "$ref": "#/$defs/Answer" },
+    { "$ref": "#/$defs/ChatMessage" }
+  ],
+  "$defs": {
+    "Slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "Option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" }
+      }
+    },
+    "StepStatus": {
+      "enum": ["pending", "running", "done", "failed", "skipped"]
+    },
+    "Step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "$ref": "#/$defs/StepStatus", "default": "pending" }
+      }
+    },
+    "Note": {
+      "description": "Body of POST /v1/notes. Sending the same key again updates the note in place.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "key", "title"],
+      "properties": {
+        "kind": { "enum": ["decide", "do", "fyi", "step", "visual"] },
+        "key": { "$ref": "#/$defs/Slug" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "body": {
+          "type": "string",
+          "maxLength": 524288,
+          "description": "Text of the note; for kind visual, SVG markup shown as an image."
+        },
+        "source": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "link": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "urgent": { "type": "boolean", "default": false },
+        "due": { "type": "string", "format": "date-time" },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/Option" }
+        },
+        "recommended": {
+          "$ref": "#/$defs/Slug",
+          "description": "Id of one of options."
+        },
+        "reply": { "$ref": "#/$defs/Reply" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/Step" }
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 524288,
+          "description": "For kind visual, an HTML page or canvas run in the sandbox frame."
+        },
+        "size": { "enum": ["small", "medium", "large"], "default": "medium" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "decide" } }, "required": ["kind"] },
+          "then": { "required": ["options"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "step" } }, "required": ["kind"] },
+          "then": { "required": ["steps"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "visual" } }, "required": ["kind"] },
+          "then": { "anyOf": [{ "required": ["body"] }, { "required": ["content"] }] }
+        },
+        {
+          "if": { "required": ["recommended"] },
+          "then": { "required": ["options"] }
+        }
+      ]
+    },
+    "StepUpdate": {
+      "description": "Body of PATCH /v1/notes/{key}/steps/{id}.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "$ref": "#/$defs/StepStatus" },
+        "detail": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "Answer": {
+      "description": "An answer to a note, sent to reply.url (signed with HMAC-SHA256) and synced across devices.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "answered_at"],
+      "properties": {
+        "key": { "$ref": "#/$defs/Slug" },
+        "option": { "$ref": "#/$defs/Slug" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "answered_at": { "type": "string", "format": "date-time" }
+      },
+      "anyOf": [{ "required": ["option"] }, { "required": ["text"] }]
+    },
+    "ChatMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "chat", "from", "text", "sent_at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Slug" },
+        "chat": { "$ref": "#/$defs/Slug" },
+        "from": { "enum": ["owner", "source"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "sent_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

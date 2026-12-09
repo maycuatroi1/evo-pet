@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Note kit</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1240px; height: 420px; box-sizing: border-box; padding: 40px 48px; background: #FFFBF0; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 40px; line-height: 1">Note kit</h1>
+
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+<div style="background: #FFE27A; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #1F2430; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Decide</div><div style="font-size: 13px; font-weight: 600; color: #3A3F4B">options, recommended one, reply in words</div></div>
+<div style="background: #BDEBD0; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #1F2430; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Do</div><div style="font-size: 13px; font-weight: 600; color: #2F4237">a thing only you can do, then Done</div></div>
+<div style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #F2701F; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Urgent</div><div style="font-size: 13px; font-weight: 600; color: #3A3F4B">orange shadow on any kind, Ack or Snooze</div></div>
+<div style="background: #E3DEFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #1F2430; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">FYI</div><div style="font-size: 13px; font-weight: 600; color: #3A3F4B">tray only, never pinned</div></div>
+<div style="background: #CFE3FF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #1F2430; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Step</div><div style="font-size: 13px; font-weight: 600; color: #3A4A66">a plan's steps, moved by webhook</div></div>
+<div style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 4px 4px 0 #1F2430; padding: 14px 16px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Visual</div><div style="font-size: 13px; font-weight: 600; color: #3A3F4B">SVG, HTML or canvas, sandboxed</div></div>
+</div>
+
+<div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 6px; width: 76px">
+<div style="height: 48px; border: 2px solid #1F2430; border-radius: 10px; background: {{s.hex}}"></div>
+<div style="font-size: 13px; font-weight: 800">{{s.name}}</div>
+<div style="font-size: 12px; color: #5A5F6B">{{s.hex}}</div>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 4px; margin-left: auto">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1">Baloo 2, titles</div>
+<div style="font-size: 16px">Nunito, body and buttons</div>
+<div style="font-size: 13px; color: #5A5F6B">2px ink outline, 14px radius, offset shadow</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":420}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+swatches: [
+{ name: 'Ink', hex: '#1F2430' },
+{ name: 'Paper', hex: '#FFFBF0' },
+{ name: 'Pip', hex: '#FF9B5E' },
+{ name: 'Decide', hex: '#FFE27A' },
+{ name: 'Do', hex: '#BDEBD0' },
+{ name: 'FYI', hex: '#E3DEFF' },
+{ name: 'Step', hex: '#CFE3FF' },
+{ name: 'Urgent', hex: '#F2701F' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: sources</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex">
+
+<nav aria-label="Settings" style="width: 240px; flex: none; background: #FFF3C4; border-right: 2px solid #1F2430; padding: 28px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; overflow: auto">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 32px; line-height: 1">Sources</h1>
+<button style="min-height: 44px; padding: 0 16px; border: 2px solid #1F2430; border-radius: 12px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 14px">New webhook</button>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 800; color: #4A4F5C">HUBS</h2>
+<div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 14px 16px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 800; font-size: 16px">hub.example.com</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+<span style="min-height: 28px; display: inline-flex; align-items: center; padding: 0 10px; border: 2px solid #1F2430; border-radius: 99px; font-size: 12px; font-weight: 800; {{p.style}}">{{p.name}}</span>
+</sc-for>
+</div>
+</div>
+<span style="font-size: 13px; font-weight: 700; color: #4A4F5C">as you</span>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 13px; color: #1F2430">Sign out</button>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 14px 16px">
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 800; font-size: 16px">hub2.example.com</div>
+<div style="font-size: 13px; font-weight: 700; color: #A23B0A">Signed out</div>
+</div>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 13px">Sign in</button>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 800; color: #4A4F5C">WEBHOOKS</h2>
+<sc-for list="{{hooks}}" as="h" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 12px 16px">
+<div style="width: 120px; flex: none; font-weight: 800; font-size: 15px">{{h.name}}</div>
+<div style="flex: 1; min-width: 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #3A3F4B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{h.url}}</div>
+<span style="font-size: 12px; font-weight: 700; color: #4A4F5C; white-space: nowrap">{{h.kind}}</span>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 13px; color: #1F2430">Copy</button>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 13px; color: #1F2430">Rotate</button>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 800; color: #4A4F5C">AGENTS ON YOUR MACHINES</h2>
+<div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 12px 16px">
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 800; font-size: 15px">evo-pet push and MCP</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #3A3F4B">EVO_PET_TOKEN=ep_••••••3f2a</div>
+</div>
+<span style="font-size: 12px; font-weight: 700; color: #4A4F5C">last used from build-01</span>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 13px; color: #1F2430">Rotate</button>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { page: 'Sources' }; }
+renderVals() {
+const page = this.state.page;
+const pages = [['Sources', 'Settings.dc.html'], ['On screen', 'SettingsOnScreen.dc.html'], ['Quiet hours', 'SettingsQuiet.dc.html'], ['Devices', 'SettingsDevices.dc.html']];
+const nav = pages.map(([label, href]) => ({
+label, href,
+style: 'min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; font-size: 15px; text-decoration: none; color: #1F2430; box-sizing: border-box; ' + (page === label ? 'background: #FFFFFF; border: 2px solid #1F2430; font-weight: 800' : 'border: 2px solid transparent; font-weight: 700')
+}));
+const projects = [
+{ name: 'evo-agents', on: true },
+{ name: 'acme-app', on: true },
+{ name: 'demo-game', on: false },
+{ name: 'lms-demo', on: true }
+].map((p) => ({ ...p, style: p.on ? 'background: #FFE27A' : 'background: #FFFFFF; color: #5A5F6B; text-decoration: line-through' }));
+return {
+nav,
+projects,
+hooks: [
+{ name: 'GitHub', url: 'https://pet.example.com/v1/hooks/gh_7QwT2…', kind: 'PR review, CI failed' },
+{ name: 'Grafana', url: 'https://pet.example.com/v1/hooks/gf_K9aP1…', kind: 'alerts, urgent' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

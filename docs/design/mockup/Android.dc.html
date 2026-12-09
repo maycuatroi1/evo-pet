@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Android bubble</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEF1F5; font-family: Nunito, system-ui, sans-serif; color: #1F2430; overflow: hidden; border-radius: 36px; border: 2px solid #1F2430; position: relative">
+
+<div aria-hidden="true" style="padding: 64px 24px 0; display: flex; flex-direction: column; gap: 14px">
+<div style="height: 22px; width: 52%; background: #D3DAE3; border-radius: 8px"></div>
+<div style="height: 120px; background: #FFFFFF; border-radius: 16px"></div>
+<div style="height: 120px; background: #FFFFFF; border-radius: 16px"></div>
+<div style="height: 120px; background: #FFFFFF; border-radius: 16px"></div>
+<div style="height: 120px; background: #FFFFFF; border-radius: 16px"></div>
+</div>
+
+<article aria-label="Task: sign in to Codex" style="position: absolute; left: 20px; right: 20px; top: 300px; background: #BDEBD0; border: 2px solid #1F2430; border-radius: 18px; box-shadow: 5px 5px 0 #1F2430; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700">
+<span style="background: #1F2430; color: #BDEBD0; padding: 3px 9px; border-radius: 99px">DO</span>
+<span style="color: #3E5246">build-01, 1h</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 22px; line-height: 1.12">Sign in to Codex on build-01</h2>
+<p style="margin: 0; font-size: 14px; color: #2F4237">2 runs wait for the login.</p>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; min-height: 48px; border: 2px solid #1F2430; border-radius: 12px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 15px">Done</button>
+<button style="flex: 1; min-height: 48px; border: 2px solid #1F2430; border-radius: 12px; background: #E6F7EC; color: #1F2430; font-weight: 700; font-size: 15px">Snooze 1h</button>
+</div>
+<div style="display: flex; justify-content: center; gap: 6px" aria-label="Note 2 of 3">
+<span style="width: 8px; height: 8px; border-radius: 99px; background: #6B8F78"></span>
+<span style="width: 20px; height: 8px; border-radius: 99px; background: #1F2430"></span>
+<span style="width: 8px; height: 8px; border-radius: 99px; background: #6B8F78"></span>
+</div>
+</article>
+
+<button aria-label="Pip, 3 open" style="position: absolute; right: -10px; top: 560px; width: 92px; height: 92px; border: 2px solid #1F2430; border-radius: 46px 0 0 46px; background: #FFFBF0; box-shadow: -3px 3px 0 #1F2430; display: flex; align-items: center; justify-content: center; padding: 0">
+<dc-import name="Pip" mood="work" size="56" light="#F2701F" hint-size="56px,63px"></dc-import>
+<span style="position: absolute; top: 6px; left: 6px; min-width: 24px; height: 24px; border-radius: 99px; background: #F2701F; border: 2px solid #1F2430; font-weight: 800; font-size: 13px; color: #1F2430; display: flex; align-items: center; justify-content: center">3</span>
+</button>
+
+<div aria-hidden="true" style="position: absolute; bottom: 10px; left: 50%; margin-left: -60px; width: 120px; height: 5px; border-radius: 99px; background: #1F2430"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

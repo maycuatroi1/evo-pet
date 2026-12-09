@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: quiet hours</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;cursor:pointer}
+a{color:#1F2430}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex">
+
+<nav aria-label="Settings" style="width: 240px; flex: none; background: #FFF3C4; border-right: 2px solid #1F2430; padding: 28px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+<a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 32px; line-height: 1">Quiet hours</h1>
+<span style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 99px; background: #EEF1F5; font-size: 13px; font-weight: 800">
+<dc-import name="Pip" mood="sleep" size="24" still="true" hint-size="24px,27px"></dc-import>
+Now: awake until 22:00</span>
+</div>
+
+<div style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; padding-left: 64px; font-size: 12px; font-weight: 700; color: #4A4F5C">
+<span style="flex: 1">0:00</span><span style="flex: 1">6:00</span><span style="flex: 1">12:00</span><span style="flex: 1">18:00</span><span>24:00</span>
+</div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 52px; font-size: 14px; font-weight: 800">{{d.name}}</span>
+<div style="position: relative; flex: 1; height: 28px; border: 2px solid #1F2430; border-radius: 8px; background: #FFF3C4; overflow: hidden">
+<sc-for list="{{d.spans}}" as="s" hint-placeholder-count="2">
+<div style="{{s.style}}"></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; gap: 10px; padding-left: 64px">
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 800; font-size: 13px; color: #1F2430">Weekdays 22:00 to 7:00</button>
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 800; font-size: 13px; color: #1F2430">Weekend until 9:00</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked="" style="width: 22px; height: 22px; accent-color: #1F2430">Urgent still wakes Pip</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked="" style="width: 22px; height: 22px; accent-color: #1F2430">Follow the system's focus mode</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked="" style="width: 22px; height: 22px; accent-color: #1F2430">Presenting or full screen: urgent only</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked="" style="width: 22px; height: 22px; accent-color: #1F2430">Phone keeps the same hours</label>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+const here = 'Quiet hours';
+const pages = [['Sources', 'Settings.dc.html'], ['On screen', 'SettingsOnScreen.dc.html'], ['Quiet hours', 'SettingsQuiet.dc.html'], ['Devices', 'SettingsDevices.dc.html']];
+const nav = pages.map(([label, href]) => ({
+label, href,
+style: 'min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; font-size: 15px; text-decoration: none; color: #1F2430; box-sizing: border-box; ' + (label === here ? 'background: #FFFFFF; border: 2px solid #1F2430; font-weight: 800' : 'border: 2px solid transparent; font-weight: 700')
+}));
+const span = (from, to) => ({ style: 'position: absolute; top: 0; bottom: 0; left: ' + (from / 24 * 100) + '%; width: ' + ((to - from) / 24 * 100) + '%; background: #3A4050' });
+const weekday = [span(0, 7), span(22, 24)];
+const weekend = [span(0, 9), span(23, 24)];
+const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, i) => ({ name, spans: i < 5 ? weekday : weekend }));
+return { nav, days };
+}
+}
+</script>
+</body>
+</html>
