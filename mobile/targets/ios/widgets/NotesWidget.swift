@@ -26,7 +26,7 @@ struct NotesWidget: Widget {
       NotesWidgetView(snapshot: entry.snapshot)
     }
     .configurationDisplayName("Notes")
-    .description("Open and urgent notes from evo-pet.")
+    .description("Open and urgent notes from Evo Pet.")
     .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }
@@ -68,7 +68,7 @@ struct NotesWidgetView: View {
         }
       }
     case .accessoryInline:
-      Text("evo-pet: \(summary(snapshot))")
+      Text("Evo Pet: \(summary(snapshot))")
     default:
       HomeNotes(snapshot: snapshot, wide: family == .systemMedium)
     }

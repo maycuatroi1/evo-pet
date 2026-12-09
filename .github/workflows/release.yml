@@ -162,5 +162,5 @@ jobs:
         run: |
           ls -l dist
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "evo-pet $GITHUB_REF_NAME" --generate-notes
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evo Pet $GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="evo_pet_widget_label">evo-pet notes</string>
-  <string name="evo_pet_widget_description">Open and urgent notes from evo-pet.</string>
+  <string name="evo_pet_widget_label">Evo Pet notes</string>
+  <string name="evo_pet_widget_description">Open and urgent notes from Evo Pet.</string>
   <string name="evo_pet_bubble_channel">Pip bubble</string>
   <string name="evo_pet_bubble_running">Pip floats over other apps</string>
-  <string name="evo_pet_bubble_hint">Turn the bubble off in evo-pet settings.</string>
+  <string name="evo_pet_bubble_hint">Turn the bubble off in Evo Pet settings.</string>
 </resources>

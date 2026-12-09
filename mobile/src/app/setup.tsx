@@ -20,7 +20,7 @@ export default function SetupScreen() {
           <Pip mood="allClear" size={120} />
           <Text style={[ui.heading, styles.center]}>Hi, I'm Pip.</Text>
           <Text style={[ui.body, styles.center]}>
-            I keep what your agents and services need from you until it is done. Open Settings, then Devices, in evo-pet on your
+            I keep what your agents and services need from you until it is done. Open Settings, then Devices, in Evo Pet on your
             computer and scan the QR code there.
           </Text>
         </View>

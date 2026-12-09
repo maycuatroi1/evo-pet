@@ -233,7 +233,7 @@ function SetupPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
       </Group>
       <Group title="LINK A HUB">
         <form className="set-card set-card-lift set-form" onSubmit={link}>
-          <p className="set-sub">On the hub, start the evo-pet link and copy the code it shows. Notes from the hub then arrive here as their own source.</p>
+          <p className="set-sub">On the hub, start the Evo Pet link and copy the code it shows. Notes from the hub then arrive here as their own source.</p>
           <div className="set-fields">
             <label className="set-field set-grow">
               <span className="set-label">Hub</span>
@@ -767,7 +767,7 @@ function AddPhone({ relayUrl }: { relayUrl: string }) {
         </>
       ) : (
         <>
-          <p className="set-sub">Scan a code with the evo-pet app on your phone, or type it in.</p>
+          <p className="set-sub">Scan a code with the Evo Pet app on your phone, or type it in.</p>
           <button type="button" className="set-btn set-btn-ink set-btn-big" onClick={make}>
             Show a code
           </button>

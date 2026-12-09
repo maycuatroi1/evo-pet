@@ -333,7 +333,7 @@ export function Panel() {
       <header className="tray-head">
         <Pip mood={mood} notes={lampNotes(open)} size={52} />
         <div className="tray-heading">
-          <h1 className="tray-title">{snapshot.paired ? head.text : "evo-pet"}</h1>
+          <h1 className="tray-title">{snapshot.paired ? head.text : "Evo Pet"}</h1>
           <p className={`tray-sub connection-${connection}`}>{sub || CONNECTION_LABEL[connection]}</p>
         </div>
         <button type="button" className="tray-gear" aria-label="Settings" onClick={() => evo.run(() => api.showSettings("setup"))}>
