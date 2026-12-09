@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText, type VisualFrame } from "../bridge.ts";
-import { CloseIcon, LinkIcon, PinIcon } from "./icons.tsx";
+import { CloseIcon } from "./icons.tsx";
+import "./visual.css";
 
 export function VisualBar() {
   const [frame, setFrame] = useState<VisualFrame>();
@@ -24,21 +25,19 @@ export function VisualBar() {
   };
 
   return (
-    <header className="visual-bar" role="toolbar" aria-label="Visual">
-      <span className="kind-dot kind-dot-visual" aria-hidden="true" />
-      <span className="visual-bar-title" title={error ?? frame?.title}>
+    <header className="vbar" role="toolbar" aria-label="Visual">
+      <span className="vbar-format">{frame?.format ?? "HTML"}</span>
+      <span className="vbar-title" title={error ?? frame?.title}>
         {error ?? frame?.title ?? ""}
       </span>
-      <button type="button" className="button button-quiet button-small" aria-pressed={frame?.pinned ?? false} disabled={!frame} onClick={togglePin}>
-        <PinIcon size={14} />
-        <span>{frame?.pinned ? "Pinned" : "Pin"}</span>
+      <button type="button" className={`vbar-pill${frame?.pinned ? " vbar-pill-on" : ""}`} aria-pressed={frame?.pinned ?? false} disabled={!frame} onClick={togglePin}>
+        {frame?.pinned ? "Pinned" : "Pin"}
       </button>
-      <button type="button" className="button button-quiet button-small" disabled={!frame} onClick={() => run(api.visualOpenBrowser)}>
-        <LinkIcon size={14} />
-        <span>Open in browser</span>
+      <button type="button" className="vbar-pill" disabled={!frame} onClick={() => run(api.visualOpenBrowser)}>
+        Open in browser
       </button>
-      <button type="button" className="icon-button" aria-label="Close" onClick={() => run(api.visualClose)}>
-        <CloseIcon />
+      <button type="button" className="vbar-close" aria-label="Close" onClick={() => run(api.visualClose)}>
+        <CloseIcon size={16} />
       </button>
     </header>
   );

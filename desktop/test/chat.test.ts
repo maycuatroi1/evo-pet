@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { insertMention, mentionQuery, mentionsMe, parseMessage } from "../src/model/chat.ts";
+import { insertMention, mentionQuery, mentionsMe, parseMessage, splitQuestion } from "../src/model/chat.ts";
 import { pairingUri } from "../src/model/pairing.ts";
 
 test("trailing [[label]] tokens become choice buttons", () => {
@@ -29,4 +29,14 @@ test("the Devices QR carries the same URI as the phone expects", () => {
     pairingUri({ relay: "https://relay.example.com/pet", code: "AB12CD34" }),
     "evopet://pair?relay=https%3A%2F%2Frelay.example.com%2Fpet&code=AB12CD34",
   );
+});
+
+test("a question card takes the last line above the choices as its title", () => {
+  assert.deepEqual(splitQuestion("Lucide is in.\nOpen a PR on acme-app?\n[[Open PR]] [[Not yet]]"), {
+    lead: "Lucide is in.",
+    title: "Open a PR on acme-app?",
+    choices: ["Open PR", "Not yet"],
+  });
+  assert.deepEqual(splitQuestion("Ship it?\n\n[[Yes]]"), { lead: "", title: "Ship it?", choices: ["Yes"] });
+  assert.equal(splitQuestion("No choices here"), undefined);
 });

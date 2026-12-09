@@ -1,6 +1,6 @@
 [[set]]
 identifier = "shell"
-description = "The overlay, the panel and the settings window: every command but the visual toolbar's."
+description = "The overlay, the panel, the chat and the settings window: every command but the visual toolbar's."
 permissions = [
   "allow-snapshot",
   "allow-answer",
@@ -20,6 +20,7 @@ permissions = [
   "allow-set-tray-lamp",
   "allow-save-settings",
   "allow-show-settings",
+  "allow-show-chat",
   "allow-unpair",
   "allow-list-sources",
   "allow-create-source",

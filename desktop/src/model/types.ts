@@ -82,9 +82,13 @@ export type Settings = {
   launchAtLogin: boolean;
   quietHours: QuietHours;
   myNames: string[];
+  pinned?: string[];
+  quietUntil?: string | null;
 };
 
-export type SettingsPatch = Partial<Pick<Settings, "onScreen" | "maxPinned" | "quietHours" | "myNames" | "launchAtLogin">>;
+export type SettingsPatch = Partial<
+  Pick<Settings, "onScreen" | "maxPinned" | "quietHours" | "myNames" | "launchAtLogin" | "pinned" | "quietUntil">
+>;
 
 export type Source = { id: string; kind: string; name: string; inbound_url?: string | null; created_at: string };
 

@@ -28,6 +28,8 @@ export type Scenario = {
 const DESK = 1440;
 const DESK_H = 900;
 const PANEL = { width: 380, height: 560 };
+const TRAY = { width: 440, height: 780 };
+const CHAT = { width: 1200, height: 800 };
 const SETTINGS = { width: 880, height: 640 };
 const BACKDROP = "html[data-window],html[data-window] body{background:#cfd8e3!important}";
 
@@ -37,6 +39,11 @@ const SOURCES = {
   hub: { id: "src-hub", name: "Agent hub" },
   ci: { id: "src-ci", name: "CI" },
   cli: { id: "src-cli", name: "Laptop agent" },
+  agents: { id: "src-agents", name: "evo-agents" },
+  build: { id: "src-build", name: "build-01" },
+  grafana: { id: "src-grafana", name: "grafana webhook" },
+  actions: { id: "src-actions", name: "github-actions" },
+  acme: { id: "src-acme", name: "acme-app" },
 };
 
 function view(note: NoteBody, extra: Partial<NoteView> & { ago?: number; source?: { id: string; name: string } } = {}): NoteView {
@@ -147,6 +154,108 @@ const fyi = view(
   { ago: 90, source: SOURCES.ci },
 );
 
+const LATENCY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180"><rect width="400" height="180" fill="#f7f9fc"/>
+<path d="M10 40 L45 34 L80 46 L115 28 L150 38 L185 32 L220 60 L255 92 L290 104 L325 98 L360 110 L390 104 L390 170 L10 170 Z" fill="#cfe3ff"/>
+<path d="M10 40 L45 34 L80 46 L115 28 L150 38 L185 32 L220 60 L255 92 L290 104 L325 98 L360 110 L390 104" fill="none" stroke="#1f2430" stroke-width="3"/></svg>`;
+
+const RUNS = `<canvas id="c" width="400" height="140"></canvas><script>
+const g = document.getElementById("c").getContext("2d");
+["build-01", "build-02", "build-03", "m1-pc-an"].forEach((w, r) => {
+  g.font = "bold 12px sans-serif"; g.fillStyle = "#1f2430"; g.fillText(w, 4, 24 + r * 30);
+  for (let i = 0; i < 12; i++) { g.fillStyle = ["#fff", "#cfe3ff", "#8db7ff", "#1f2430"][(i * 7 + r * 3) % 4]; g.fillRect(100 + i * 24, 10 + r * 30, 18, 22); }
+});
+</script>`;
+
+const deploy = view(
+  {
+    kind: "decide",
+    key: "hub/deploy-13021",
+    title: "Deploy hub now or after run #13018?",
+    body: "Migration 0306 is reversible. Run #13018 ends in about 20 min.",
+    options: [
+      { id: "now", label: "Deploy now" },
+      { id: "wait", label: "Wait for #13018" },
+    ],
+    recommended: "now",
+    reply: { url: "https://hooks.example.com/answer" },
+  },
+  { ago: 4, source: SOURCES.agents },
+);
+
+const codex = view(
+  { kind: "do", key: "build-01/codex-login", title: "Sign in to Codex on build-01", body: "2 runs wait for the login." },
+  { ago: 60, source: SOURCES.build },
+);
+
+const disk = view(
+  { kind: "fyi", key: "build-01/disk", title: "Disk 91% on build-01", urgent: true },
+  { ago: 2, source: SOURCES.grafana },
+);
+
+const icons = view(
+  {
+    kind: "decide",
+    key: "acme/icons",
+    title: "Pick the icon set for acme-app",
+    options: [
+      { id: "line", label: "Line icons" },
+      { id: "solid", label: "Solid icons" },
+    ],
+    reply: { url: "https://hooks.example.com/answer" },
+  },
+  { ago: 40, source: SOURCES.acme },
+);
+
+const rollout = view(
+  {
+    kind: "step",
+    key: "hub/rollout",
+    title: "Deploy hub without downtime",
+    link: "https://ci.example.com/runs/13021",
+    steps: [
+      { id: "1", label: "Build image", status: "done" },
+      { id: "2", label: "Run migration 0306", status: "done" },
+      { id: "3", label: "Start new api", status: "running" },
+      { id: "4", label: "Switch the route", status: "pending" },
+      { id: "5", label: "Drain old api", status: "pending" },
+      { id: "6", label: "Probe for 5 min", status: "pending" },
+    ],
+  },
+  { ago: 4, source: SOURCES.actions },
+);
+
+const latency = view(
+  { kind: "visual", key: "grafana/kg-search-p95", title: "kg_search p95, last 24h", body: LATENCY, size: "small" },
+  { ago: 1, source: SOURCES.grafana },
+);
+
+const runs = view(
+  { kind: "visual", key: "hub/runs-by-worker", title: "Runs by worker, last hour", content: RUNS, size: "small" },
+  { ago: 0, source: { id: "src-hub", name: "hub" } },
+);
+
+const release = view(
+  { kind: "fyi", key: "release/v0.82.0", title: "Release v0.82.0 out", body: "Notes and report are on the hub." },
+  { ago: 300, source: SOURCES.agents },
+);
+
+const REPORT = `<!doctype html><html><body style="margin:0;padding:28px;font-family:sans-serif;background:#fff">
+<div style="width:280px;height:24px;border-radius:6px;background:#1f2430"></div>
+<div style="margin-top:18px;width:460px;height:10px;border-radius:5px;background:#e3e7ee"></div>
+<div style="margin-top:14px;width:390px;height:10px;border-radius:5px;background:#e3e7ee"></div>
+<div style="margin-top:20px;display:flex;align-items:flex-end;gap:14px;height:200px;padding:12px;border-radius:8px;background:#f3f5f9">
+${[74, 118, 95, 160, 128].map((h, i) => `<div style="flex:1;height:${h}px;border:2px solid #1f2430;border-radius:3px;background:${i === 3 ? "#ffe27a" : "#cfe3ff"}"></div>`).join("")}
+</div>
+<div style="margin-top:20px;width:430px;height:10px;border-radius:5px;background:#e3e7ee"></div>
+</body></html>`;
+
+const report = view(
+  { kind: "visual", key: "release/v0.82.0-report", title: "Release v0.82.0 report", content: REPORT, size: "large" },
+  { ago: 3, source: SOURCES.agents },
+);
+
+const MAIN = [disk, deploy, codex, rollout, icons, latency, release];
+
 const settings: Settings = {
   relayUrl: "https://pet.example.com",
   onScreen: { decide: true, do: true, step: true, fyi: false, visual: false },
@@ -164,23 +273,38 @@ const msg = (seq: number, chat: string, from: "owner" | "source", text: string, 
   message: { id: `m${seq}`, chat, from, name, text, sent_at: iso(minutesAgo) },
 });
 
+const ICONS = "chat-icons";
+
 const THREAD: StoredMessage[] = [
-  msg(1, "chat-release", "source", "Release notes for 0.4 are ready: https://files.example.com/notes/release-0.4.pdf", 34, "Linh"),
-  msg(2, "chat-release", "owner", "Thanks, reading now.", 30),
-  msg(3, "chat-release", "source", "@alex the beta group asked for a Friday window. Which one works?\n[[Friday 10:00]] [[Friday 16:00]] [[Next week]]", 4, "Release agent"),
+  msg(1, ICONS, "owner", "@ea-researcher compare icon sets that fit a 2px outline style. @evo-agents wire the one I pick into acme-app.", 52),
+  msg(
+    2,
+    ICONS,
+    "source",
+    "Lucide fits the 2px outline best. Phosphor has more weights. Tabler is close to Lucide with fewer icons.\nhttps://files.example.com/acme/icon-sets.md",
+    46,
+    "ea-researcher",
+  ),
+  msg(3, ICONS, "owner", "@evo-agents go with Lucide.", 44),
+  msg(4, ICONS, "source", "Lucide is in, 14 files on branch icon-set-lucide.\nOpen a PR on acme-app?\n[[Open PR]] [[Not yet]]", 40, "evo-agents"),
 ];
 
 const chats: ChatSummary[] = [
-  { id: "chat-release", source: { id: SOURCES.hub.id, name: "Release" }, last: THREAD[2]!.message },
+  { id: ICONS, source: { id: SOURCES.acme.id, name: "Icon set for acme-app" }, last: THREAD[3]!.message },
   {
-    id: "chat-design",
-    source: { id: SOURCES.hub.id, name: "Design review" },
-    last: { id: "d1", chat: "chat-design", from: "source", name: "Sam", text: "New onboarding screens are up.", sent_at: iso(55) },
+    id: "chat-agents",
+    source: { id: SOURCES.agents.id, name: "@evo-agents" },
+    last: { id: "e1", chat: "chat-agents", from: "source", name: "evo-agents", text: "PR #1003 is open", sent_at: iso(70) },
   },
   {
-    id: "chat-alex",
-    source: { id: SOURCES.hub.id, name: "Alex" },
-    last: { id: "a1", chat: "chat-alex", from: "owner", text: "Ping me when the run is green.", sent_at: iso(180) },
+    id: "chat-ops",
+    source: { id: SOURCES.hub.id, name: "Ops: evo-agents" },
+    last: { id: "o1", chat: "chat-ops", from: "source", name: "linh", text: "rerun #13044", sent_at: iso(95) },
+  },
+  {
+    id: "chat-researcher",
+    source: { id: SOURCES.hub.id, name: "@ea-researcher" },
+    last: { id: "r1", chat: "chat-researcher", from: "owner", text: "Weekly notes are up", sent_at: iso(180) },
   },
 ];
 
@@ -286,7 +410,16 @@ export function scenarios(): Scenario[] {
       snapshot: snap([]),
       sheet: pips.map((p) => ({ file: p.file, label: p.artboard })),
     },
-    overlay("desktop-on-screen.png", "Desktop: notes pinned on screen with Pip and +N", snap([urgent, decide, todo, step, fyi, visual])),
+    overlay(
+      "desktop-on-screen.png",
+      "Desktop: notes pinned on screen with Pip and +N (Main)",
+      snap([disk, deploy, codex, rollout, latency, release], {}, { onScreen: { decide: true, do: true, step: true, fyi: false, visual: true } }),
+    ),
+    overlay(
+      "desktop-step-visual.png",
+      "Desktop: steps and visual notes beside Pip (StepVisual)",
+      snap([rollout, latency, runs], {}, { onScreen: { decide: true, do: true, step: true, fyi: false, visual: true } }),
+    ),
     overlay("desktop-lifecycle.png", "Desktop: note lifecycle (Undo 5 s, Answered elsewhere, Closed by the hub)", snap(lifeNotes, {}, { maxPinned: 4 }), {
       actions: [
         { at: 300, click: "article[data-key='release/0.4'] button", text: "Ship now" },
@@ -323,48 +456,45 @@ export function scenarios(): Scenario[] {
     overlay("desktop-presenting.png", "Desktop: presenting, urgent only as a thin bar", snap([urgent, decide, todo], {}, { presenting: true })),
     {
       file: "desktop-tray-notes.png",
-      artboard: "Desktop: tray, Notes",
+      artboard: "Desktop: tray, Notes (Tray)",
       label: "panel",
-      ...PANEL,
-      snapshot: snap([urgent, decide, todo, step, failedStep, visual, fyi], {}, { mutedSources: [] }),
+      ...TRAY,
+      snapshot: snap(MAIN, {}, { maxPinned: 4, onScreen: { decide: true, do: true, step: true, fyi: false, visual: false }, pinned: [] }),
     },
     {
       file: "desktop-tray-done.png",
       artboard: "Desktop: tray, Done",
       label: "panel",
-      ...PANEL,
+      ...TRAY,
       snapshot: snap([decide]),
       responses: { finished_notes: finished },
       actions: [{ at: 200, click: "#tab-done" }],
     },
     {
       file: "desktop-chats.png",
-      artboard: "Desktop: chat list",
+      artboard: "Desktop: tray, Chats",
       label: "panel",
-      ...PANEL,
+      ...TRAY,
       snapshot: snap([decide]),
       actions: [{ at: 200, click: "#tab-chats" }],
     },
     {
       file: "desktop-chat-thread.png",
-      artboard: "Desktop: chat thread (mention, file, question with buttons)",
-      label: "panel",
-      ...PANEL,
+      artboard: "Desktop: chat window, list and thread (GroupChat)",
+      label: "chat",
+      ...CHAT,
+      hash: ICONS,
       snapshot: snap([decide]),
-      responses: { chat_messages: { __by: "chat", values: { "chat-release": THREAD } } },
-      actions: [
-        { at: 200, click: "#tab-chats" },
-        { at: 400, click: ".row-chat", text: "Release" },
-      ],
+      responses: { chat_messages: { __by: "chat", values: { [ICONS]: THREAD } } },
     },
     {
       file: "desktop-visual.png",
-      artboard: "Desktop: visual expanded (Pin, Open in browser)",
+      artboard: "Desktop: visual expanded, Pin and Open in browser (StepVisual)",
       label: "visualbar-chart",
-      width: 960,
-      height: 600,
-      snapshot: snap([visual]),
-      responses: { visual_frame: { key: visual.note.key, title: visual.note.title, link: null, pinned: false } },
+      width: 600,
+      height: 640,
+      snapshot: snap([report]),
+      responses: { visual_frame: { key: "release/v0.82.0-report", title: "Release v0.82.0 report", link: "https://hub.example.com/r/0.82.0", pinned: false, format: "HTML" } },
     },
     {
       file: "desktop-pairing.png",

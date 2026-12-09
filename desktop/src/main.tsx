@@ -2,6 +2,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { border, colors, fontSize, fonts, motion, radius, shadow, space } from "@evo-pet/tokens";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { ChatWindow } from "./ui/Chat.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
 import { Panel } from "./ui/Panel.tsx";
 import { Settings } from "./ui/Settings.tsx";
@@ -47,6 +48,7 @@ function applyTokens(root: HTMLElement) {
 function viewFor(label: string): { name: string; view: ReactNode } {
   if (label === "overlay") return { name: "overlay", view: <Overlay /> };
   if (label === "settings") return { name: "settings", view: <Settings /> };
+  if (label === "chat") return { name: "chat", view: <ChatWindow /> };
   if (label.startsWith("visualbar-")) return { name: "visualbar", view: <VisualBar /> };
   return { name: "panel", view: <Panel /> };
 }
