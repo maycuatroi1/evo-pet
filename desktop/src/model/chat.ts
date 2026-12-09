@@ -1,3 +1,5 @@
+import type { ChatSummary, NoteView } from "./types.ts";
+
 export type Segment =
   | { type: "text"; text: string }
   | { type: "mention"; name: string; me: boolean }
@@ -95,4 +97,12 @@ export function splitQuestion(text: string): Question | undefined {
   while (lines.length > 0 && !lines[lines.length - 1]!.trim()) lines.pop();
   const title = lines.pop()?.trim() ?? "";
   return { lead: lines.join("\n").trim(), title, choices };
+}
+
+export function chatFor(chats: readonly ChatSummary[], view: NoteView | undefined): string | undefined {
+  const source = view?.source?.id;
+  if (!source) return undefined;
+  return chats
+    .filter((c) => c.source.id === source)
+    .sort((a, b) => (b.last?.sent_at ?? "").localeCompare(a.last?.sent_at ?? ""))[0]?.id;
 }

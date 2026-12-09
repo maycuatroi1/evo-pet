@@ -138,6 +138,9 @@ test("visuals get a no-network policy and svg bodies render as an image", () => 
   const svg = visualDocument({ body: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' });
   assert.match(svg, /<img class="svg" alt="" src="data:image\/svg\+xml/);
   assert.doesNotMatch(svg, /<script>alert/);
+  const live = visualDocument({ body: '<svg xmlns="http://www.w3.org/2000/svg"></svg>', content: "<canvas></canvas>" });
+  assert.match(live, /<canvas><\/canvas>/);
+  assert.doesNotMatch(live, /<img class="svg"/);
   assert.equal(allowNavigation("about:blank"), true);
   assert.equal(allowNavigation("https://x.example.com"), false);
   assert.equal(allowNavigation("data:text/html,<script></script>"), false);

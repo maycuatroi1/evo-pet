@@ -7,7 +7,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { LOCKED_GLOBALS, VISUAL_CSP, svgDataUri, visualDocument } from "../src/model/visual.ts";
+import { LOCKED_GLOBALS, VISUAL_CSP, liveOf, svgDataUri, visualDocument } from "../src/model/visual.ts";
 
 const tauri = new URL("../src-tauri/", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, tauri), "utf8");
@@ -83,6 +83,14 @@ test("an SVG body shows as an image", () => {
   assert.ok(html.includes(`<img class="svg" alt="" src="${svgDataUri(svg)}">`));
   assert.ok(!html.includes("<svg"));
   assert.ok(!html.includes("<rect"));
+});
+
+test("an SVG body is the poster and HTML content is the live page", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+  const html = visualDocument({ body: svg, content: "<canvas></canvas>" });
+  assert.ok(html.includes("<canvas></canvas>"));
+  assert.ok(!html.includes('<img class="svg"'));
+  assert.equal(liveOf({ content: svg }), undefined);
 });
 
 test("no capability reaches the visual's own webview", () => {

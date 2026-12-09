@@ -1,3 +1,4 @@
+import type { LampNote, PipMood } from "@evo-pet/pip";
 import type { ChatSummary, NoteBody, NoteView, Settings, Snapshot, StoredMessage } from "../src/model/types.ts";
 
 export type Action = {
@@ -21,8 +22,9 @@ export type Scenario = {
   actions?: Action[];
   budget?: number;
   css?: string;
-  sheet?: { file: string; label: string }[];
-  part?: boolean;
+  sheet?: { mood: PipMood; when: string; notes?: LampNote[] }[];
+  bullets?: string[];
+  expanded?: string;
 };
 
 const DESK = 1440;
@@ -33,6 +35,12 @@ const CHAT = { width: 1200, height: 800 };
 const SETUP = { width: 960, height: 640 };
 const SETTINGS = { width: 1200, height: 760 };
 const BACKDROP = "html[data-window],html[data-window] body{background:#cfd8e3!important}";
+
+const SLIDES =
+  "html[data-window],html[data-window] body{background:#2a2f3a!important}" +
+  "html[data-window] body::before{content:'';position:fixed;left:120px;right:120px;top:300px;height:300px;" +
+  "background:linear-gradient(#4a5164,#4a5164) 0 0/50% 44px no-repeat,linear-gradient(#3a4050,#3a4050) 0 80px/80% 24px no-repeat," +
+  "linear-gradient(#3a4050,#3a4050) 0 128px/66% 24px no-repeat}";
 
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
@@ -159,13 +167,23 @@ const LATENCY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180"><
 <path d="M10 40 L45 34 L80 46 L115 28 L150 38 L185 32 L220 60 L255 92 L290 104 L325 98 L360 110 L390 104 L390 170 L10 170 Z" fill="#cfe3ff"/>
 <path d="M10 40 L45 34 L80 46 L115 28 L150 38 L185 32 L220 60 L255 92 L290 104 L325 98 L360 110 L390 104" fill="none" stroke="#1f2430" stroke-width="3"/></svg>`;
 
+const WORKERS = ["build-01", "build-02", "build-03", "m1-pc-an"];
+
 const RUNS = `<canvas id="c" width="400" height="140"></canvas><script>
 const g = document.getElementById("c").getContext("2d");
-["build-01", "build-02", "build-03", "m1-pc-an"].forEach((w, r) => {
+${JSON.stringify(WORKERS)}.forEach((w, r) => {
   g.font = "bold 12px sans-serif"; g.fillStyle = "#1f2430"; g.fillText(w, 4, 24 + r * 30);
   for (let i = 0; i < 12; i++) { g.fillStyle = ["#fff", "#cfe3ff", "#8db7ff", "#1f2430"][(i * 7 + r * 3) % 4]; g.fillRect(100 + i * 24, 10 + r * 30, 18, 22); }
 });
 </script>`;
+
+const HEAT = ["#ffffff", "#dfeaff", "#8db7ff", "#1f2430"];
+const HEATMAP = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 128"><rect width="400" height="128" fill="#fff"/>
+${WORKERS.map(
+  (w, r) =>
+    `<text x="10" y="${24 + r * 28}" font-family="sans-serif" font-weight="700" font-size="12" fill="#1f2430">${w}</text>` +
+    Array.from({ length: 12 }, (_, i) => `<rect x="${130 + i * 22}" y="${9 + r * 28}" width="16" height="20" rx="3" fill="${HEAT[(i * 7 + r * 3 + (i * r) % 3) % 4]}" stroke="#9aa3b2"/>`).join(""),
+).join("\n")}</svg>`;
 
 const deploy = view(
   {
@@ -222,7 +240,7 @@ const rollout = view(
       { id: "6", label: "Probe for 5 min", status: "pending" },
     ],
   },
-  { ago: 4, source: SOURCES.actions },
+  { ago: 4, source: SOURCES.actions, step_details: { "1": "2m", "2": "40s", "3": "1m" } },
 );
 
 const latency = view(
@@ -231,7 +249,7 @@ const latency = view(
 );
 
 const runs = view(
-  { kind: "visual", key: "hub/runs-by-worker", title: "Runs by worker, last hour", content: RUNS, size: "small" },
+  { kind: "visual", key: "hub/runs-by-worker", title: "Runs by worker, last hour", body: HEATMAP, content: RUNS, size: "small" },
   { ago: 0, source: { id: "src-hub", name: "hub" } },
 );
 
@@ -338,10 +356,22 @@ const finished: NoteView[] = [
   view({ ...fyi.note }, { state: "done", ago: 90, source: SOURCES.ci }),
 ];
 
+const hubSource = (id: string, name: string, path: string) => ({
+  id,
+  kind: "hub",
+  name,
+  inbound_url: `https://hub.example.com/v1/hooks/evo-pet/webhook/${path}`,
+  created_at: iso(60 * 24 * 9),
+});
+
 const sources = [
-  { id: SOURCES.hub.id, kind: "hub", name: "Agent hub", inbound_url: "https://hub.example.com/v1/hooks/evo-pet/webhook/9f2c", created_at: iso(60 * 24 * 9) },
-  { id: SOURCES.ci.id, kind: "webhook", name: "CI", inbound_url: null, created_at: iso(60 * 24 * 6) },
-  { id: SOURCES.cli.id, kind: "cli", name: "Laptop agent", inbound_url: null, created_at: iso(60 * 24 * 2) },
+  hubSource(SOURCES.agents.id, "evo-agents", "9f2c"),
+  hubSource(SOURCES.acme.id, "acme-app", "41ad"),
+  hubSource("src-demo", "demo-game", "7be0"),
+  hubSource("src-lms", "lms-demo", "c3d9"),
+  { id: SOURCES.actions.id, kind: "webhook", name: "GitHub", inbound_url: null, created_at: iso(60 * 24 * 6) },
+  { id: SOURCES.grafana.id, kind: "webhook", name: "Grafana", inbound_url: null, created_at: iso(60 * 24 * 4) },
+  { id: SOURCES.cli.id, kind: "cli", name: "evo-pet push and MCP", inbound_url: null, created_at: iso(60 * 24 * 2) },
 ];
 
 const devices = [
@@ -363,32 +393,24 @@ const overlay = (file: string, artboard: string, snapshot: Snapshot, extra: Part
 
 const SNAP = "evo://snapshot";
 
-function moods(): Scenario[] {
-  const none = { decide: false, do: false, step: false, fyi: false, visual: false };
-  const quietSettings = { onScreen: none };
-  const hasWork = view({ ...todo.note, key: "w" });
-  const cheerBefore = snap([view({ ...todo.note, key: "c" })], {}, quietSettings);
-  const cheerAfter = snap([view({ ...todo.note, key: "c" }, { state: "answered" })], { answeredHere: ["c"] }, quietSettings);
-  const m = (file: string, label: string, s: Snapshot, extra: Partial<Scenario> = {}) =>
-    overlay(file, label, s, { part: true, css: "html[data-window],html[data-window] body{background:#eef1f5!important}", ...extra });
-  return [
-    m("pip-all-clear.png", "All clear", snap([], {}, quietSettings)),
-    m("pip-has-work.png", "Has work", snap([hasWork], {}, quietSettings)),
-    m("pip-urgent.png", "Urgent", snap([view({ ...todo.note, key: "u", urgent: true })], {}, quietSettings), {
-      css: "html[data-window],html[data-window] body{background:#eef1f5!important}[data-key]{display:none!important}",
-    }),
-    m(
-      "pip-sending.png",
-      "Sending",
-      snap([hasWork], { outbox: [{ id: 1, key: "w", queuedAt: iso(0), action: "done" }] }, quietSettings),
-    ),
-    m("pip-quiet.png", "Quiet hours", snap([hasWork], { quiet: { active: true, schedule: true, focus: null } }, quietSettings)),
-    m("pip-cheer.png", "Cheer", cheerBefore, { actions: [{ at: 400, emit: [SNAP, cheerAfter] }], budget: 900 }),
-  ];
-}
+const PIP_SHEET: NonNullable<Scenario["sheet"]> = [
+  { mood: "allClear", when: "nothing open" },
+  { mood: "hasWork", when: "notes open", notes: [{ kind: "decide" }] },
+  { mood: "urgent", when: "urgent or overdue", notes: [{ kind: "do", urgent: true }] },
+  { mood: "sending", when: "your answer is on its way" },
+  { mood: "quiet", when: "urgent still wakes it" },
+  { mood: "cheer", when: "the last note is done" },
+];
+
+const PIP_FACTS = [
+  "The light on the leaf takes the colour of the most urgent note.",
+  "The belly pocket holds the top note; tap Pip to pull it out.",
+  "Always: breathes, blinks every 4 s, the leaf sways.",
+  "Urgent shakes for 3 s, then settles into Has work with an orange light.",
+  "Reduce motion: Pip holds still, moods change only the face and the light.",
+];
 
 export function scenarios(): Scenario[] {
-  const pips = moods();
   const lifeNotes = [urgent, decide, todo, step];
   const lifeNext = snap(
     [
@@ -401,15 +423,15 @@ export function scenarios(): Scenario[] {
     { maxPinned: 4 },
   );
   return [
-    ...pips,
     {
       file: "desktop-pip-moods.png",
-      artboard: "Pip: six moods (All clear, Has work, Urgent, Sending, Quiet hours, Cheer)",
+      artboard: "Pip: six moods (PipSheet)",
       label: "sheet",
-      width: 880,
-      height: 200,
+      width: DESK,
+      height: DESK_H,
       snapshot: snap([]),
-      sheet: pips.map((p) => ({ file: p.file, label: p.artboard })),
+      sheet: PIP_SHEET,
+      bullets: PIP_FACTS,
     },
     overlay(
       "desktop-on-screen.png",
@@ -420,6 +442,7 @@ export function scenarios(): Scenario[] {
       "desktop-step-visual.png",
       "Desktop: steps and visual notes beside Pip (StepVisual)",
       snap([rollout, latency, runs], {}, { onScreen: { decide: true, do: true, step: true, fyi: false, visual: true } }),
+      { expanded: "desktop-visual.png" },
     ),
     overlay("desktop-lifecycle.png", "Desktop: note lifecycle (Undo 5 s, Answered elsewhere, Closed by the hub)", snap(lifeNotes, {}, { maxPinned: 4 }), {
       actions: [
@@ -451,10 +474,12 @@ export function scenarios(): Scenario[] {
         outbox: [{ id: 7, key: "release/0.4", queuedAt: iso(1), action: "answer", answer: { key: "release/0.4", option: "wait", answered_at: iso(1) } }],
       }),
     ),
-    overlay("desktop-shortcuts.png", "Desktop: keyboard shortcuts (Alt Space, 1 to 3, R, C, Z)", snap([decide, todo, step]), {
+    overlay("desktop-shortcuts.png", "Desktop: keyboard shortcuts, the key legend (Focus)", snap([decide, todo, step]), {
       actions: [{ at: 300, emit: ["evo://focus", null] }],
     }),
-    overlay("desktop-presenting.png", "Desktop: presenting, urgent only as a thin bar", snap([urgent, decide, todo], {}, { presenting: true })),
+    overlay("desktop-presenting.png", "Desktop: presenting, urgent only as a thin bar (Focus)", snap([disk, decide, todo], {}, { presenting: true }), {
+      css: SLIDES,
+    }),
     {
       file: "desktop-tray-notes.png",
       artboard: "Desktop: tray, Notes (Tray)",
@@ -522,11 +547,11 @@ export function scenarios(): Scenario[] {
     },
     {
       file: "desktop-settings-sources.png",
-      artboard: "Desktop: Settings, Sources",
+      artboard: "Desktop: Settings, Sources (Settings)",
       label: "settings",
       ...SETTINGS,
       hash: "sources",
-      snapshot: snap([]),
+      snapshot: snap([], {}, { mutedSources: ["src-demo"] }),
       responses: { list_sources: sources },
     },
     {

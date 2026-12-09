@@ -43,8 +43,9 @@ export function visualDocument(note: Pick<Note, "body" | "content">, background 
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<script>${LOCKDOWN}</script>` +
     `<style>html,body{margin:0;background:${background}}img.svg{display:block;width:100%;height:100vh;object-fit:contain}</style>`;
-  const svg = note.body !== undefined && isSvg(note.body) ? note.body : undefined;
-  const inner = svg !== undefined ? `<img class="svg" alt="" src="${svgDataUri(svg)}">` : (note.content ?? note.body ?? "");
+  const live = note.content !== undefined && !isSvg(note.content) ? note.content : undefined;
+  const svg = [note.body, note.content].find((t) => t !== undefined && isSvg(t));
+  const inner = live ?? (svg !== undefined ? `<img class="svg" alt="" src="${svgDataUri(svg)}">` : (note.body ?? ""));
   return `<!doctype html><html><head>${head}</head><body>${inner}</body></html>`;
 }
 

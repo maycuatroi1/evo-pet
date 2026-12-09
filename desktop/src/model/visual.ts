@@ -55,6 +55,10 @@ export function svgOf(note: Pick<NoteBody, "body" | "content">): string | undefi
   return undefined;
 }
 
+export function liveOf(note: Pick<NoteBody, "content">): string | undefined {
+  return note.content !== undefined && !isSvg(note.content) ? note.content : undefined;
+}
+
 export function visualDocument(note: Pick<NoteBody, "body" | "content">, background = "#ffffff"): string {
   const head =
     `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${VISUAL_CSP}">` +
@@ -63,6 +67,7 @@ export function visualDocument(note: Pick<NoteBody, "body" | "content">, backgro
     `<script>${LOCKDOWN}</script>` +
     `<style>html,body{margin:0;background:${background}}img.svg{display:block;width:100%;height:100vh;object-fit:contain}</style>`;
   const svg = svgOf(note);
-  const inner = svg !== undefined ? `<img class="svg" alt="" src="${svgDataUri(svg)}">` : (note.content ?? note.body ?? "");
+  const live = liveOf(note);
+  const inner = live ?? (svg !== undefined ? `<img class="svg" alt="" src="${svgDataUri(svg)}">` : (note.body ?? ""));
   return `<!doctype html><html><head>${head}</head><body>${inner}</body></html>`;
 }

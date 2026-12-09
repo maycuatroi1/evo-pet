@@ -6,6 +6,7 @@ import { defaultQuietHours, quietGate } from "../model/quiet.ts";
 import { headline, nextClock, quietUntilActive, stepAt } from "../model/summary.ts";
 import { ago } from "../model/time.ts";
 import { isUrgent, type Connection, type NoteView, type Settings, type Snapshot } from "../model/types.ts";
+import { chatFor } from "../model/chat.ts";
 import { ChatRows, waitingChats } from "./Chat.tsx";
 import { GearIcon, UndoIcon } from "./icons.tsx";
 import { KIND_LABEL, NoteCard, type NoteHandlers } from "./NoteCard.tsx";
@@ -97,6 +98,7 @@ function NoteRow({ view, now, selected, expanded, onScreen, handPinned, toggle, 
 function NotesTab({ evo, snapshot, open, onScreen }: { evo: Evo; snapshot: Snapshot; open: NoteView[]; onScreen: Set<string> }) {
   const { life, now } = evo;
   const [selected, setSelected] = useState(0);
+  const [keyed, setKeyed] = useState(false);
   const [expanded, setExpanded] = useState<string>();
   const [replyFor, setReplyFor] = useState<{ key: string; n: number }>();
   const shown = useMemo(() => [...open, ...settlingNotes(life, open)], [life, open]);
@@ -106,13 +108,17 @@ function NotesTab({ evo, snapshot, open, onScreen }: { evo: Evo; snapshot: Snaps
     {
       notes: shown,
       selected,
-      select: setSelected,
+      select: (i) => {
+        setKeyed(true);
+        setSelected(i);
+      },
       choose: evo.choose,
       undoLatest: evo.undoLatest,
       reply: (key) => {
         setExpanded(key);
         setReplyFor((r) => ({ key, n: (r?.n ?? 0) + 1 }));
       },
+      chat: (view) => evo.run(() => api.showChat(chatFor(snapshot.chats, view))),
       release: () => void api.hidePanel(),
       isOpen: (key) => phaseOf(key, life, snapshot).kind === "open",
     },
@@ -146,7 +152,7 @@ function NotesTab({ evo, snapshot, open, onScreen }: { evo: Evo; snapshot: Snaps
             view={n}
             phase={phase}
             now={now}
-            selected={i === selected}
+            selected={keyed && i === selected}
             flat
             replySignal={replyFor?.key === key ? replyFor.n : undefined}
             handlers={handlersFor(n)}
@@ -158,7 +164,7 @@ function NotesTab({ evo, snapshot, open, onScreen }: { evo: Evo; snapshot: Snaps
             <NoteRow
               view={n}
               now={now}
-              selected={i === selected}
+              selected={keyed && i === selected}
               expanded={expanded === key}
               onScreen={onScreen.has(key)}
               handPinned={isHandPinned(n, snapshot.settings)}
@@ -320,7 +326,7 @@ export function Panel() {
   ]
     .filter(Boolean)
     .join(", ");
-  const counts: Record<Tab, number | undefined> = { notes: open.length, chats: snapshot.chats.length, done: undefined };
+  const counts: Record<Tab, number | undefined> = { notes: open.length, chats: waiting, done: undefined };
 
   return (
     <div className="panel tray">

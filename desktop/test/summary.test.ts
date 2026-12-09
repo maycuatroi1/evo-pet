@@ -12,7 +12,7 @@ test("decide, do and urgent notes need you; fyi, step and visual do not", () => 
 
 test("with nothing to answer, the bubble follows a running step", () => {
   const run = note("run", "step");
-  run.note.title = "Deploy";
+  run.note.title = "Deploy hub without downtime";
   run.note.steps = [
     { id: "1", label: "a", status: "done" },
     { id: "2", label: "b", status: "done" },

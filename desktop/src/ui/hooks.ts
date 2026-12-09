@@ -78,6 +78,7 @@ export type KeyTarget = {
   choose(key: string, intent: Intent): void;
   undoLatest(): boolean;
   reply(key: string): void;
+  chat(view: NoteView | undefined): void;
   release(): void;
   isOpen(key: string): boolean;
 };
@@ -116,9 +117,8 @@ export function useNoteKeys(target: KeyTarget, enabled: boolean) {
           if (!ready || note?.note.kind !== "decide") return;
           t.reply(key);
           break;
-        case "done":
-          if (!ready) return;
-          t.choose(key, { kind: "done", label: "Done" });
+        case "chat":
+          t.chat(note);
           break;
         case "snooze":
           if (!ready) return;

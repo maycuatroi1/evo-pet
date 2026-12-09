@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { buildScene, moodSpecs, pipHeight, SCENE_ORIGIN, VIEW_HEIGHT, VIEW_WIDTH, type LampNote, type PipMood, type SceneNode, type Shape } from "@evo-pet/pip";
 import { visualDocument } from "../src/model/visual.ts";
 import type { NoteView } from "../src/model/types.ts";
 import { scenarios, type Scenario } from "./scenarios.ts";
@@ -77,19 +78,79 @@ const mock = (s: Scenario) => `<script>
 })();
 </script>${s.css ? `<style>${s.css}</style>` : ""}`;
 
-const TYPES: Record<string, string> = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png" };
+const TYPES: Record<string, string> = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff" };
+
+const GEOMETRY: Record<Shape["kind"], readonly string[]> = {
+  path: ["d"],
+  ellipse: ["cx", "cy", "rx", "ry"],
+  circle: ["cx", "cy", "r"],
+  rect: ["x", "y", "width", "height", "rx"],
+  text: ["x", "y"],
+};
+
+const esc = (t: string) => t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+
+function shapeSvg(shape: Shape): string {
+  const fields = shape as unknown as Record<string, string | number | undefined>;
+  const attrs = GEOMETRY[shape.kind].map((n) => `${n}="${esc(String(fields[n]))}"`);
+  attrs.push(`fill="${esc(shape.fill ?? "none")}"`);
+  if (shape.opacity !== undefined) attrs.push(`opacity="${shape.opacity}"`);
+  if (shape.transform !== undefined) attrs.push(`transform="${esc(shape.transform)}"`);
+  if (shape.stroke !== undefined)
+    attrs.push(`stroke="${esc(shape.stroke)}" stroke-width="${shape.strokeWidth ?? 1}" stroke-linecap="round" stroke-linejoin="round"`);
+  if (shape.kind === "text")
+    return `<text ${attrs.join(" ")} font-size="${shape.fontSize}" font-weight="700" font-family="'Baloo 2', sans-serif">${esc(shape.text)}</text>`;
+  return `<${shape.kind} ${attrs.join(" ")}/>`;
+}
+
+const nodeSvg = (n: SceneNode): string => `<g>${(n.shapes ?? []).map(shapeSvg).join("")}${(n.children ?? []).map(nodeSvg).join("")}</g>`;
+
+function pipSvg(mood: PipMood, notes: readonly LampNote[], width: number): string {
+  const scene = buildScene({ mood, notes }).map(nodeSvg).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}" width="${width}" height="${pipHeight(width)}" overflow="visible" role="img" aria-label="Pip: ${moodSpecs[mood].label}"><g transform="translate(${SCENE_ORIGIN[0]} ${SCENE_ORIGIN[1]})">${scene}</g></svg>`;
+}
+
+function fontFaces(): string {
+  const files = readdirSync(join(dist, "assets"));
+  return [
+    ["Baloo 2", 600],
+    ["Baloo 2", 700],
+    ["Nunito", 600],
+    ["Nunito", 700],
+    ["Nunito", 800],
+  ]
+    .map(([family, weight]) => {
+      const slug = String(family).toLowerCase().replace(" ", "-");
+      const file = files.find((f) => f.startsWith(`${slug}-latin-${weight}-normal-`) && f.endsWith(".woff2"));
+      return file ? `@font-face{font-family:"${family}";font-weight:${weight};src:url(/assets/${file}) format("woff2")}` : "";
+    })
+    .join("");
+}
 
 function sheetPage(s: Scenario): string {
-  const cells = (s.sheet ?? [])
+  const tiles = (s.sheet ?? [])
     .map(
-      (c) =>
-        `<figure><div class="crop"><img src="/part/${c.file}"></div><figcaption>${c.label}</figcaption></figure>`,
+      (t) =>
+        `<figure class="${t.mood === "urgent" ? "hot" : ""}">${pipSvg(t.mood, t.notes ?? [], 120)}<figcaption><b>${esc(moodSpecs[t.mood].label)}</b><span>${esc(t.when)}</span></figcaption></figure>`,
     )
     .join("");
-  return `<!doctype html><html><head><style>
-body{margin:0;padding:24px;background:#eef1f5;font:13px system-ui,sans-serif;color:#2b2f36;display:flex;gap:8px}
-figure{margin:0;text-align:center}.crop{width:120px;height:120px;overflow:hidden;position:relative}
-.crop img{position:absolute;right:0;bottom:0;width:${DESK_WIDTH}px}</style></head><body>${cells}</body></html>`;
+  const facts = (s.bullets ?? []).map((b) => `<li>${esc(b)}</li>`).join("");
+  return `<!doctype html><html><head><style>${fontFaces()}
+body{margin:0;width:1440px;height:900px;box-sizing:border-box;padding:36px 44px;background:#fffbf0;font-family:Nunito,system-ui,sans-serif;color:#1f2430;display:flex;gap:28px}
+.left{width:620px;flex:none;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-family:"Baloo 2",sans-serif;font-size:44px;line-height:1}
+.stage{flex:1;position:relative;background:#fff3c4;border:2px solid #1f2430;border-radius:22px;box-shadow:6px 6px 0 #1f2430;display:flex;align-items:flex-end;justify-content:center;padding-bottom:46px;overflow:hidden}
+.floor{position:absolute;left:0;right:0;bottom:0;height:64px;background:#f4e3a6;border-top:2px solid #1f2430}
+.stage svg{position:relative}
+.right{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px;padding-top:60px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+figure{margin:0;background:#fff;border:2px solid #1f2430;border-radius:16px;box-shadow:4px 4px 0 #1f2430;padding:12px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:4px}
+figure.hot{box-shadow:4px 4px 0 #f2701f}
+figcaption{text-align:center;display:flex;flex-direction:column}
+figcaption b{font-weight:800;font-size:16px}figcaption span{font-size:13px;font-weight:600;color:#4a4f5c}
+ul{margin:0;padding:16px 20px 16px 36px;background:#fff;border:2px solid #1f2430;border-radius:16px;display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;line-height:1.45}
+</style></head><body><div class="left"><h1>Pip</h1><div class="stage"><div class="floor"></div>${pipSvg("hasWork", [{ kind: "decide" }], 300)}</div></div>
+<div class="right"><div class="tiles">${tiles}</div><ul>${facts}</ul></div></body></html>`;
 }
 
 function visualPage(s: Scenario): string {
@@ -101,6 +162,15 @@ function visualPage(s: Scenario): string {
 </body></html>`;
 }
 
+function expandedPage(s: Scenario): string {
+  const q = (file: string) => encodeURIComponent(file);
+  return `<!doctype html><html><body style="margin:0;position:relative;width:100vw;height:100vh;overflow:hidden">
+<iframe src="/index.html?s=${q(s.file)}" style="border:0;width:100%;height:100%"></iframe>
+<div style="position:absolute;left:72px;top:96px;width:600px;height:640px;border:2px solid #1f2430;border-radius:18px;box-shadow:8px 8px 0 #1f2430;overflow:hidden;background:#fffbf0">
+<iframe src="/visual.html?s=${q(s.expanded ?? "")}" style="border:0;width:100%;height:100%"></iframe></div>
+</body></html>`;
+}
+
 async function main() {
   if (!existsSync(join(dist, "index.html"))) throw new Error("build the desktop first: pnpm --filter @evo-pet/desktop build");
   const index = readFileSync(join(dist, "index.html"), "utf8");
@@ -108,13 +178,13 @@ async function main() {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
     const s = byFile.get(url.searchParams.get("s") ?? "");
-    if (url.pathname.startsWith("/part/")) {
-      res.setHeader("content-type", "image/png");
-      return res.end(readFileSync(join(parts, url.pathname.slice(6).replace(/[^\w.-]/g, ""))));
-    }
     if (url.pathname === "/sheet.html" && s) {
       res.setHeader("content-type", "text/html");
       return res.end(sheetPage(s));
+    }
+    if (url.pathname === "/expanded.html" && s) {
+      res.setHeader("content-type", "text/html");
+      return res.end(expandedPage(s));
     }
     if (url.pathname === "/visual.html" && s) {
       res.setHeader("content-type", "text/html");
@@ -139,22 +209,20 @@ async function main() {
     return;
   }
   const profile = mkdtempSync(join(tmpdir(), "evo-pet-screens-"));
-  const parts = join(profile, "parts");
-  mkdirSync(parts);
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ executablePath: chromiumPath(), args: ["--no-sandbox", "--disable-gpu"] });
   try {
     for (const s of byFile.values()) {
-      if (only && !s.part && !s.sheet && !s.file.includes(only)) continue;
-      const page = s.sheet ? "sheet.html" : s.label.startsWith("visualbar-") ? "visual.html" : "index.html";
+      if (only && !s.file.includes(only)) continue;
+      const page = s.sheet ? "sheet.html" : s.expanded ? "expanded.html" : s.label.startsWith("visualbar-") ? "visual.html" : "index.html";
       const url = `${origin}/${page}?s=${encodeURIComponent(s.file)}${s.hash ? `#${s.hash}` : ""}`;
       const context = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2 });
       const tab = await context.newPage();
       await tab.goto(url, { waitUntil: "load" });
       await tab.waitForTimeout(s.budget ?? 1500);
-      await tab.screenshot({ path: join(s.part ? parts : out, s.file) });
+      await tab.screenshot({ path: join(out, s.file) });
       await context.close();
-      if (!s.part) console.log(`${s.file}: ${s.artboard}`);
+      console.log(`${s.file}: ${s.artboard}`);
     }
   } finally {
     await browser.close();

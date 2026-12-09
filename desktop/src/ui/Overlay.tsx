@@ -8,14 +8,42 @@ import { NoteCard, type NoteHandlers } from "./NoteCard.tsx";
 import { Pip } from "./Pip.tsx";
 import { expandVisual } from "./visual.ts";
 import { quietGate } from "../model/quiet.ts";
-import { bubbleText } from "../model/summary.ts";
+import { chatFor } from "../model/chat.ts";
+import { bubbleText, headline } from "../model/summary.ts";
 import { PresentBar } from "./PresentBar.tsx";
 import { lampNotes, pipMood, useHitRegions, useNoteKeys } from "./hooks.ts";
 import { useEvo } from "./useEvo.ts";
 import "./overlay.css";
 
 const PIP_SIZE = 170;
-const PIP_SIZE_PRESENTING = 44;
+
+const KEYS: readonly { caps: readonly string[]; does: string }[] = [
+  { caps: ["\u2325 Space", "Alt Space"], does: "Open or close the tray" },
+  { caps: ["1", "2", "3"], does: "Pick an option on the top note" },
+  { caps: ["R"], does: "Reply in words" },
+  { caps: ["C"], does: "Open the chat" },
+  { caps: ["Z"], does: "Snooze 30 min" },
+  { caps: ["\u2191", "\u2193"], does: "Move between notes" },
+];
+
+function KeyLegend() {
+  return (
+    <dl className="key-legend" data-hit aria-label="Keys">
+      {KEYS.map((k) => (
+        <div key={k.does} style={{ display: "contents" }}>
+          <dt>
+            {k.caps.map((c) => (
+              <kbd key={c} className="key-hint">
+                {c}
+              </kbd>
+            ))}
+          </dt>
+          <dd>{k.does}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function inShownOrder(items: NoteView[], shown: readonly string[]): NoteView[] {
   const at = new Map(shown.map((k, i) => [k, i]));
@@ -96,6 +124,7 @@ export function Overlay() {
       choose: evo.choose,
       undoLatest: evo.undoLatest,
       reply: (key) => setReplyFor((r) => ({ key, n: (r?.n ?? 0) + 1 })),
+      chat: (view) => evo.run(() => api.showChat(chatFor(snapshot?.chats ?? [], view))),
       release,
       isOpen: (key) => phaseOf(key, life, snapshot ?? { outbox: [], connection: "offline" }).kind === "open",
     },
@@ -148,11 +177,12 @@ export function Overlay() {
   );
   const pipButton = (
     <button type="button" className="pip-button" data-hit aria-label={`Pip, ${open.length} open notes`} onClick={showTray}>
-      <Pip ref={pip} mood={mood} notes={lampNotes(open)} size={presenting ? PIP_SIZE_PRESENTING : PIP_SIZE} />
+      <Pip ref={pip} mood={mood} notes={lampNotes(open)} size={PIP_SIZE} />
     </button>
   );
   const indexed = items.map((n, i) => ({ n, i }));
   const bubble = bubbleText(open);
+  const needed = headline(open).needed;
 
   return (
     <div
@@ -163,16 +193,11 @@ export function Overlay() {
       }}
     >
       {presenting ? (
-        <div className="overlay-dock">
-          <div className="present-stack">
-            {items.map((n) => (
-              <PresentBar key={n.note.key} view={n} phase={phaseFor(n)} handlers={handlersFor(n)} />
-            ))}
-          </div>
-          <div className="pip-row">
-            {status}
-            {pipButton}
-          </div>
+        <div className="present-top">
+          {items.map((n) => (
+            <PresentBar key={n.note.key} view={n} phase={phaseFor(n)} handlers={handlersFor(n)} />
+          ))}
+          {status}
         </div>
       ) : (
         <>
@@ -196,12 +221,15 @@ export function Overlay() {
           <div className="pip-corner">
             <div className="pip-side">
               {status}
-              {bubble && (
+              {focused && <KeyLegend />}
+              {bubble && !focused && (
                 <div className="pip-bubble" data-hit>
                   <p className="pip-bubble-text">{bubble}</p>
-                  <button type="button" className="pip-bubble-link" onClick={showTray}>
-                    Open tray
-                  </button>
+                  {needed > 0 && (
+                    <button type="button" className="pip-bubble-link" onClick={showTray}>
+                      Open tray
+                    </button>
+                  )}
                 </div>
               )}
             </div>

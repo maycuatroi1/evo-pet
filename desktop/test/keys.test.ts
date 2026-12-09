@@ -9,9 +9,9 @@ test("1 to 3 pick an option and higher digits do nothing", () => {
   assert.equal(keyCommand({ key: "4" }), undefined);
 });
 
-test("R replies, C is done, Z snoozes and Escape releases", () => {
+test("R replies, C opens the chat, Z snoozes and Escape releases", () => {
   assert.deepEqual(keyCommand({ key: "r" }), { type: "reply" });
-  assert.deepEqual(keyCommand({ key: "C" }), { type: "done" });
+  assert.deepEqual(keyCommand({ key: "C" }), { type: "chat" });
   assert.deepEqual(keyCommand({ key: "z" }), { type: "snooze" });
   assert.deepEqual(keyCommand({ key: "Escape" }), { type: "release" });
 });

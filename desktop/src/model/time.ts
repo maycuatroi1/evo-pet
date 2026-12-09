@@ -35,4 +35,4 @@ export const SNOOZES: { label: string; minutes: (now: Date) => number }[] = [
   { label: "Tomorrow", minutes: (now) => minutesUntilTomorrow(now) },
 ];
 
-export const KEY_SNOOZE_MINUTES = 60;
+export const KEY_SNOOZE_MINUTES = 30;

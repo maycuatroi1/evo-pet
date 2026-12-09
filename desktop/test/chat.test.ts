@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { insertMention, mentionQuery, mentionsMe, parseMessage, splitQuestion } from "../src/model/chat.ts";
+import { chatFor, insertMention, mentionQuery, mentionsMe, parseMessage, splitQuestion } from "../src/model/chat.ts";
+import type { ChatSummary } from "../src/model/types.ts";
+import { note } from "./fixtures.ts";
 import { pairingUri } from "../src/model/pairing.ts";
 
 test("trailing [[label]] tokens become choice buttons", () => {
@@ -39,4 +41,17 @@ test("a question card takes the last line above the choices as its title", () =>
   });
   assert.deepEqual(splitQuestion("Ship it?\n\n[[Yes]]"), { lead: "", title: "Ship it?", choices: ["Yes"] });
   assert.equal(splitQuestion("No choices here"), undefined);
+});
+
+test("C opens the newest chat of the note's source, or the chat window", () => {
+  const chat = (id: string, source: string, at: string): ChatSummary => ({
+    id,
+    source: { id: source, name: source },
+    last: { id: `m-${id}`, chat: id, from: "source", text: "hi", sent_at: at },
+  });
+  const chats = [chat("old", "ci", "2026-12-01T09:00:00Z"), chat("new", "ci", "2026-12-01T10:00:00Z"), chat("other", "hub", "2026-12-01T11:00:00Z")];
+  assert.equal(chatFor(chats, note("a", "do", { source: "ci" })), "new");
+  assert.equal(chatFor(chats, note("b", "do", { source: "grafana" })), undefined);
+  assert.equal(chatFor(chats, note("c", "do")), undefined);
+  assert.equal(chatFor(chats, undefined), undefined);
 });

@@ -299,30 +299,48 @@ function useSourceActions(source: Source, evo: Evo, onChanged: () => void, onCre
 
 type RowProps = { source: Source; snapshot: Snapshot; evo: Evo; onChanged(): void; onCreated(c: CreatedSource): void };
 
-function HubRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
-  const { rotating, error, rotate, remove } = useSourceActions(source, evo, onChanged, onCreated);
+type HubProps = { host: string; sources: Source[]; snapshot: Snapshot; evo: Evo; onChanged(): void; onCreated(c: CreatedSource): void };
+
+function HubCard({ host, sources, snapshot, evo, onChanged, onCreated }: HubProps) {
+  const [pick, setPick] = useState(sources[0]?.id ?? "");
+  const picked = sources.find((s) => s.id === pick) ?? sources[0];
+  const { rotating, error, rotate } = useSourceActions(picked ?? sources[0]!, evo, onChanged, onCreated);
   const [asking, setAsking] = useState(false);
   const [hubCode, setHubCode] = useState("");
-  const muted = snapshot.settings.mutedSources.includes(source.id);
+  const oldest = sources.reduce((a, s) => (s.created_at < a ? s.created_at : a), sources[0]?.created_at ?? "");
+
+  const remove = () => {
+    if (!window.confirm(`Remove ${host} and its ${sources.length} project${sources.length === 1 ? "" : "s"}? Their tokens stop working.`)) return;
+    evo.run(async () => {
+      for (const s of sources) await api.deleteSource(s.id);
+      onChanged();
+    });
+  };
 
   return (
     <li className="set-card">
       <div className="set-row">
         <span className="set-main">
-          <span className="set-name">{hostOf(source.inbound_url) ?? source.name}</span>
+          <span className="set-name">{host}</span>
           <span className="set-chips">
-            <button
-              type="button"
-              className={`set-chip${muted ? " set-chip-off" : " set-chip-on"}`}
-              aria-pressed={!muted}
-              title={muted ? `Unmute ${source.name}` : `Mute ${source.name}`}
-              onClick={() => evo.run(() => api.muteSource(source.id, !muted))}
-            >
-              {source.name}
-            </button>
+            {sources.map((s) => {
+              const muted = snapshot.settings.mutedSources.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`set-chip${muted ? " set-chip-off" : " set-chip-on"}`}
+                  aria-pressed={!muted}
+                  title={muted ? `Unmute ${s.name}` : `Mute ${s.name}`}
+                  onClick={() => evo.run(() => api.muteSource(s.id, !muted))}
+                >
+                  {s.name}
+                </button>
+              );
+            })}
           </span>
         </span>
-        <span className="set-meta">added {since(source.created_at, evo.now)}</span>
+        <span className="set-meta">added {since(oldest, evo.now)}</span>
         <button type="button" className="set-btn" aria-expanded={asking} onClick={() => setAsking((a) => !a)}>
           Rotate
         </button>
@@ -342,6 +360,18 @@ function HubRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
             });
           }}
         >
+          {sources.length > 1 && (
+            <label className="set-field">
+              <span className="set-label">Project</span>
+              <select className="set-input" value={picked?.id} onChange={(e) => setPick(e.target.value)}>
+                {sources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="set-field set-grow">
             <span className="set-label">New link code from the hub, to rotate</span>
             <input className="set-input set-mono" spellCheck={false} value={hubCode} onChange={(e) => setHubCode(e.target.value)} />
@@ -354,6 +384,15 @@ function HubRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
       <Problem text={error} />
     </li>
   );
+}
+
+function hubGroups(hubs: readonly Source[]): [string, Source[]][] {
+  const groups = new Map<string, Source[]>();
+  for (const s of hubs) {
+    const host = hostOf(s.inbound_url) ?? s.name;
+    groups.set(host, [...(groups.get(host) ?? []), s]);
+  }
+  return [...groups];
 }
 
 function HookRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
@@ -474,7 +513,11 @@ function SourcesPage({ snapshot, evo, setPage }: { snapshot: Snapshot; evo: Evo;
       <Problem text={sources.error ?? error} />
       {!sources.value && !sources.error && <div className="spinner" role="status" aria-label="Loading" />}
       <Group title="HUBS">
-        <ul className="set-list">{hubs.map(row(HubRow))}</ul>
+        <ul className="set-list">
+          {hubGroups(hubs).map(([host, group]) => (
+            <HubCard key={host} host={host} sources={group} snapshot={snapshot} evo={evo} onChanged={sources.reload} onCreated={made} />
+          ))}
+        </ul>
         {sources.value && hubs.length === 0 && (
           <div className="set-card set-row set-dashed">
             <span className="set-main set-sub">No hub linked yet. A hub posts through its link ({HUB_WEBHOOK_PATH}...), so it needs no webhook.</span>

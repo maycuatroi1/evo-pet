@@ -6,7 +6,7 @@ import { SNOOZES, ago, dueIn } from "../model/time.ts";
 import { isUrgent, sourceName, type NoteKind, type NoteView, type Queued, type StepStatus } from "../model/types.ts";
 import { AlertIcon, CheckIcon, ClockIcon, CloudOffIcon, LinkIcon, MuteIcon, SendIcon } from "./icons.tsx";
 import { Menu, type MenuItem } from "./Menu.tsx";
-import { svgDataUri, svgOf } from "../model/visual.ts";
+import { liveOf, svgDataUri, svgOf } from "../model/visual.ts";
 
 export const KIND_LABEL: Record<NoteKind, string> = {
   decide: "Decide",
@@ -27,9 +27,9 @@ export const CHIP_LABEL: Record<NoteKind, string> = {
 export type VisualFormat = "SVG" | "HTML" | "CANVAS";
 
 export function visualFormat(view: NoteView): VisualFormat {
-  if (svgOf(view.note) !== undefined) return "SVG";
-  const text = `${view.note.content ?? ""}${view.note.body ?? ""}`;
-  return /<canvas[\s>]/i.test(text) ? "CANVAS" : "HTML";
+  const live = liveOf(view.note);
+  if (live === undefined && svgOf(view.note) !== undefined) return "SVG";
+  return /<canvas[\s>]/i.test(live ?? view.note.body ?? "") ? "CANVAS" : "HTML";
 }
 
 export function chipLabel(view: NoteView): string {
@@ -183,7 +183,11 @@ function Steps({ view }: { view: NoteView }) {
                 )}
               </span>
               <span className="step-label">{s.label}</span>
-              {detail && <span className="step-detail">{detail}</span>}
+              {detail && (
+                <span className={status === "failed" ? "step-detail" : "step-time"} title={detail}>
+                  {detail}
+                </span>
+              )}
             </li>
           );
         })}

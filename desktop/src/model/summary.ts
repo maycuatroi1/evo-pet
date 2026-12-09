@@ -20,7 +20,8 @@ export function bubbleText(open: readonly NoteView[]): string | undefined {
   const run = open.find((n) => n.note.kind === "step" && n.note.steps?.length);
   if (!run) return undefined;
   const at = stepAt(run);
-  return `${run.note.title} at step ${at.index} of ${at.total}`;
+  const name = run.note.title.split(/\s+/)[0] ?? run.note.title;
+  return `${name} at step ${at.index} of ${at.total}`;
 }
 
 export function stepAt(view: NoteView): { index: number; total: number } {

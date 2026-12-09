@@ -42,11 +42,12 @@ pub fn format_of(body: Option<&str>, content: Option<&str>) -> &'static str {
         });
         t.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("<svg"))
     };
-    if body.is_some_and(is_svg) || content.is_some_and(is_svg) {
+    let live = content.filter(|c| !is_svg(c));
+    if live.is_none() && (body.is_some_and(is_svg) || content.is_some_and(is_svg)) {
         return "SVG";
     }
     let canvas = |t: &str| t.to_ascii_lowercase().contains("<canvas");
-    if body.is_some_and(canvas) || content.is_some_and(canvas) {
+    if live.or(body).is_some_and(canvas) {
         "CANVAS"
     } else {
         "HTML"
@@ -262,6 +263,10 @@ mod tests {
             "CANVAS"
         );
         assert_eq!(format_of(None, Some("<h1>Report</h1>")), "HTML");
+        assert_eq!(
+            format_of(Some("<svg/>"), Some("<canvas></canvas>")),
+            "CANVAS"
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 export type KeyCommand =
   | { type: "option"; index: number }
   | { type: "reply" }
-  | { type: "done" }
+  | { type: "chat" }
   | { type: "snooze" }
   | { type: "undo" }
   | { type: "move"; by: number }
@@ -31,7 +31,7 @@ export function keyCommand(press: KeyPress): KeyCommand | undefined {
     case "r":
       return { type: "reply" };
     case "c":
-      return { type: "done" };
+      return { type: "chat" };
     case "z":
       return { type: "snooze" };
     case "u":

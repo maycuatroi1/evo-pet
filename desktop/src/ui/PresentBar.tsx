@@ -30,10 +30,9 @@ export function PresentBar({ view, phase, handlers }: Props) {
   const later = () => handlers.choose({ kind: "snooze", minutes: KEY_SNOOZE_MINUTES, label: "Snoozed" });
 
   return (
-    <article className="present-bar" data-hit data-key={n.key} aria-label={`Urgent: ${n.title}`}>
+    <article className="present-bar" data-hit data-key={n.key} aria-label={`Urgent: ${n.title}${source ? `, ${source}` : ""}`} title={source || undefined}>
       <span className="present-dot" aria-hidden="true" />
       <span className="present-title">{n.title}</span>
-      {source && <span className="present-source">{source}</span>}
       {status ? (
         <span className="present-status" role="status">
           {status}
