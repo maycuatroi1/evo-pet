@@ -1,1 +1,223 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-09T09:00:00Z"},"title":"evo-pet mockup","launch":{"view":"canvas"},"pages":[],"boards":{"Main.dc.html":{"x":0,"y":0,"w":1440,"h":900,"title":"Desktop: Pip and sticky notes"},"Tray.dc.html":{"x":1520,"y":0,"w":440,"h":780,"title":"Desktop: Pip's tray"},"Pet.dc.html":{"x":1520,"y":5720,"w":1240,"h":420,"title":"Note kit"},"Phone.dc.html":{"x":2040,"y":0,"w":390,"h":844,"title":"Phone app"},"Lock.dc.html":{"x":2510,"y":0,"w":390,"h":844,"title":"iOS lock screen"},"Android.dc.html":{"x":2980,"y":0,"w":390,"h":844,"title":"Android bubble"},"PhoneSession.dc.html":{"x":1280,"y":2340,"w":390,"h":844,"title":"Phone: chat"},"States.dc.html":{"x":0,"y":1320,"w":1440,"h":600,"title":"After you act"},"Setup.dc.html":{"x":0,"y":3660,"w":960,"h":640,"title":"First run: sign in"},"Settings.dc.html":{"x":1040,"y":3660,"w":1200,"h":760,"title":"Settings: sources"},"SettingsOnScreen.dc.html":{"x":0,"y":4540,"w":1200,"h":760,"title":"Settings: on screen"},"SettingsQuiet.dc.html":{"x":1280,"y":4540,"w":1200,"h":760,"title":"Settings: quiet hours"},"SettingsDevices.dc.html":{"x":2560,"y":4540,"w":1200,"h":760,"title":"Settings: devices"},"GroupChat.dc.html":{"x":0,"y":2340,"w":1200,"h":800,"title":"Desktop: chat"},"Focus.dc.html":{"x":1520,"y":1320,"w":720,"h":640,"title":"Keys and presenting"},"StepVisual.dc.html":{"x":3450,"y":0,"w":1440,"h":900,"title":"Desktop: step and visual notes"},"PhoneSteps.dc.html":{"x":4970,"y":0,"w":390,"h":844,"title":"iOS: steps as a Live Activity"},"PhoneVisual.dc.html":{"x":5440,"y":0,"w":390,"h":844,"title":"Phone: visual note"},"Payloads.dc.html":{"x":2840,"y":5720,"w":1360,"h":680,"title":"Webhook payloads: step and visual"},"PipSheet.dc.html":{"x":0,"y":5720,"w":1440,"h":900,"title":"Pip: character sheet","is_interactive":true},"Pip.dc.html":{"x":4280,"y":5720,"w":200,"h":225,"title":"Pip component"}},"order":["Main.dc.html","Tray.dc.html","Phone.dc.html","Lock.dc.html","Android.dc.html","StepVisual.dc.html","PhoneSteps.dc.html","PhoneVisual.dc.html","States.dc.html","Focus.dc.html","PhoneSession.dc.html","GroupChat.dc.html","Setup.dc.html","Settings.dc.html","SettingsOnScreen.dc.html","SettingsQuiet.dc.html","SettingsDevices.dc.html","PipSheet.dc.html","Pet.dc.html","Payloads.dc.html","Pip.dc.html"],"notes":{"n1":{"x":0,"y":-300,"text":"1. A note reaches you","kind":"title1","maxW":5830},"n2":{"x":0,"y":1020,"text":"2. You act on it","kind":"title1","maxW":2240},"n3":{"x":0,"y":2040,"text":"3. Chat, in place of Telegram","kind":"title1","maxW":1670},"n4":{"x":0,"y":3360,"text":"4. Set it up","kind":"title1","maxW":3760},"n5":{"x":0,"y":5420,"text":"Pip and the note kit","kind":"title1","maxW":4480}},"designSystems":[]}
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop: Pip and sticky notes"
+    },
+    {
+      "file": "Tray.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 440,
+      "h": 780,
+      "title": "Desktop: Pip's tray"
+    },
+    {
+      "file": "Phone.dc.html",
+      "x": 2040,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Phone app"
+    },
+    {
+      "file": "Lock.dc.html",
+      "x": 2510,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "iOS lock screen"
+    },
+    {
+      "file": "Android.dc.html",
+      "x": 2980,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Android bubble"
+    },
+    {
+      "file": "StepVisual.dc.html",
+      "x": 3450,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop: step and visual notes"
+    },
+    {
+      "file": "PhoneSteps.dc.html",
+      "x": 4970,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "iOS: steps as a Live Activity"
+    },
+    {
+      "file": "PhoneVisual.dc.html",
+      "x": 5440,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: visual note"
+    },
+    {
+      "file": "States.dc.html",
+      "x": 0,
+      "y": 1320,
+      "w": 1440,
+      "h": 600,
+      "title": "After you act"
+    },
+    {
+      "file": "Focus.dc.html",
+      "x": 1520,
+      "y": 1320,
+      "w": 720,
+      "h": 640,
+      "title": "Keys and presenting"
+    },
+    {
+      "file": "PhoneSession.dc.html",
+      "x": 1280,
+      "y": 2340,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: chat"
+    },
+    {
+      "file": "GroupChat.dc.html",
+      "x": 0,
+      "y": 2340,
+      "w": 1200,
+      "h": 800,
+      "title": "Desktop: chat"
+    },
+    {
+      "file": "Setup.dc.html",
+      "x": 0,
+      "y": 3660,
+      "w": 960,
+      "h": 640,
+      "title": "First run: sign in"
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 1040,
+      "y": 3660,
+      "w": 1200,
+      "h": 760,
+      "title": "Settings: sources"
+    },
+    {
+      "file": "SettingsOnScreen.dc.html",
+      "x": 0,
+      "y": 4540,
+      "w": 1200,
+      "h": 760,
+      "title": "Settings: on screen"
+    },
+    {
+      "file": "SettingsQuiet.dc.html",
+      "x": 1280,
+      "y": 4540,
+      "w": 1200,
+      "h": 760,
+      "title": "Settings: quiet hours"
+    },
+    {
+      "file": "SettingsDevices.dc.html",
+      "x": 2560,
+      "y": 4540,
+      "w": 1200,
+      "h": 760,
+      "title": "Settings: devices"
+    },
+    {
+      "file": "PipSheet.dc.html",
+      "x": 0,
+      "y": 5720,
+      "w": 1440,
+      "h": 900,
+      "title": "Pip: character sheet",
+      "is_interactive": true
+    },
+    {
+      "file": "Pet.dc.html",
+      "x": 1520,
+      "y": 5720,
+      "w": 1240,
+      "h": 420,
+      "title": "Note kit"
+    },
+    {
+      "file": "Payloads.dc.html",
+      "x": 2840,
+      "y": 5720,
+      "w": 1360,
+      "h": 680,
+      "title": "Webhook payloads: step and visual"
+    },
+    {
+      "file": "Pip.dc.html",
+      "x": 4280,
+      "y": 5720,
+      "w": 200,
+      "h": 225,
+      "title": "Pip component"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "n1",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 5830,
+      "text": "1. A note reaches you",
+      "kind": "title1"
+    },
+    {
+      "id": "n2",
+      "x": 0,
+      "y": 1020,
+      "w": 240,
+      "maxW": 2240,
+      "text": "2. You act on it",
+      "kind": "title1"
+    },
+    {
+      "id": "n3",
+      "x": 0,
+      "y": 2040,
+      "w": 240,
+      "maxW": 1670,
+      "text": "3. Chat, in place of Telegram",
+      "kind": "title1"
+    },
+    {
+      "id": "n4",
+      "x": 0,
+      "y": 3360,
+      "w": 240,
+      "maxW": 3760,
+      "text": "4. Set it up",
+      "kind": "title1"
+    },
+    {
+      "id": "n5",
+      "x": 0,
+      "y": 5420,
+      "w": 240,
+      "maxW": 4480,
+      "text": "Pip and the note kit",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
