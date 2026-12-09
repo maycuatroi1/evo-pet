@@ -8,7 +8,16 @@ import type { CreatedSource, Device, NoteKind, PairingCode, QuietHours, Snapshot
 import { HUB_WEBHOOK_PATH, isHubSource, mcpConfig, shellExports, webhookUrl } from "../model/sources.ts";
 import { CopyIcon } from "./icons.tsx";
 import { Pairing } from "./Pairing.tsx";
+import { Pip } from "./Pip.tsx";
 import { useEvo, type Evo } from "./useEvo.ts";
+import "./settings.css";
+
+const since = (iso: string, now: number) => {
+  const a = ago(iso, now);
+  return a === "now" ? "just now" : `${a} ago`;
+};
+
+type SetPage = (p: Page) => void;
 
 const PAGE_LABEL: Record<Page, string> = {
   setup: "Setup",
@@ -18,15 +27,34 @@ const PAGE_LABEL: Record<Page, string> = {
   devices: "Devices",
 };
 
-const KIND_LABEL: Record<NoteKind, string> = {
-  decide: "Decide",
-  do: "Do",
-  step: "Steps",
-  fyi: "FYI",
-  visual: "Visuals",
-};
+const RAIL: readonly Page[] = ["sources", "on-screen", "quiet-hours", "devices", "setup"];
 
-const QR_SIZE = 220;
+const FIRST_RUN: readonly { page: Page; label: string }[] = [
+  { page: "setup", label: "Pair this device" },
+  { page: "on-screen", label: "What goes on screen" },
+  { page: "devices", label: "Add your phone" },
+  { page: "sources", label: "Webhooks and agents" },
+];
+
+const KINDS: readonly { kind: NoteKind; label: string }[] = [
+  { kind: "decide", label: "Decide" },
+  { kind: "do", label: "Do" },
+  { kind: "step", label: "Steps" },
+  { kind: "visual", label: "Visual" },
+  { kind: "fyi", label: "FYI" },
+];
+
+const MAX_PINNED = 6;
+const QR_SIZE = 176;
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
+const DAY_MINUTES = 24 * 60;
+
+const PLATFORM: Record<string, string> = { macos: "macOS", ios: "iOS", android: "Android", windows: "Windows", linux: "Linux" };
+const ICON = {
+  laptop: "M4 6h16v10H4zM2 19h20",
+  phone: "M8 3h8v18H8zM11 18h2",
+  desk: "M3 5h18v11H3zM9 20h6M12 16v4",
+};
 
 const pageFromHash = (): Page => PAGES.find((p) => `#${p}` === window.location.hash) ?? "setup";
 
@@ -52,32 +80,52 @@ function useLoad<T>(load: () => Promise<T>, deps: readonly unknown[]) {
   return { value, error, reload };
 }
 
-function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+function Head({ title, aside }: { title: string; aside?: ReactNode }) {
   return (
-    <section className="settings-section">
-      <div className="settings-section-head">
-        <h2 className="section-title">{title}</h2>
-        {aside}
-      </div>
+    <header className="set-head">
+      <h1 className="set-title">{title}</h1>
+      {aside}
+    </header>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="set-group">
+      <h2 className="set-group-title">{title}</h2>
       {children}
     </section>
   );
 }
 
-function CopyField({ label, value }: { label: string; value: string }) {
+function useCopy(): [boolean, (value: string) => void] {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
+  const copy = (value: string) => {
     void navigator.clipboard.writeText(value).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
   };
+  return [copied, copy];
+}
+
+function CopyButton({ value, label = "Copy" }: { value: string; label?: string }) {
+  const [copied, copy] = useCopy();
   return (
-    <div className="field">
-      <span className="field-label">{label}</span>
-      <div className="copy-field">
+    <button type="button" className="set-btn" onClick={() => copy(value)}>
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const [copied, copy] = useCopy();
+  return (
+    <div className="set-field">
+      <span className="set-label">{label}</span>
+      <div className="set-copy">
         <code>{value}</code>
-        <button type="button" className="button button-quiet button-small" onClick={copy}>
+        <button type="button" className="set-btn" onClick={() => copy(value)}>
           <CopyIcon size={14} />
           <span>{copied ? "Copied" : "Copy"}</span>
         </button>
@@ -86,13 +134,13 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange(v: boolean): void; hint?: string }) {
+function Check({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange(v: boolean): void; hint?: string }) {
   return (
-    <label className="toggle">
+    <label className="set-check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="toggle-text">
+      <span className="set-check-text">
         <span>{label}</span>
-        {hint && <span className="row-sub">{hint}</span>}
+        {hint && <span className="set-sub">{hint}</span>}
       </span>
     </label>
   );
@@ -110,8 +158,8 @@ function Problem({ text }: { text: string | undefined }) {
 function Secrets({ created, relayUrl, onDone }: { created: CreatedSource; relayUrl: string; onDone(): void }) {
   const cli = created.source.kind === "cli";
   return (
-    <div className="secrets" role="status">
-      <p className="secrets-note">Copy these now. The relay keeps only a hash and cannot show them again.</p>
+    <div className="set-card set-card-lift set-secrets" role="status">
+      <p className="set-strong">Copy these now. The relay keeps only a hash and cannot show them again.</p>
       <CopyField label="Token" value={created.token} />
       {!cli && created.secret && <CopyField label="Signing secret" value={created.secret} />}
       {cli ? (
@@ -122,10 +170,19 @@ function Secrets({ created, relayUrl, onDone }: { created: CreatedSource; relayU
       ) : (
         <CopyField label="Webhook" value={webhookUrl(relayUrl)} />
       )}
-      <button type="button" className="button button-quiet button-small" onClick={onDone}>
+      <button type="button" className="set-btn set-btn-ink set-self-start" onClick={onDone}>
         Done
       </button>
     </div>
+  );
+}
+
+function FirstRunPage({ relayUrl }: { relayUrl: string | null }) {
+  return (
+    <>
+      <Head title="Pair this device" />
+      <Pairing relayUrl={relayUrl} heading={false} />
+    </>
   );
 }
 
@@ -152,26 +209,20 @@ function SetupPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
     }
   };
 
-  if (!snapshot.paired) {
-    return (
-      <Section title="Relay login">
-        <p className="settings-hint">Enter your relay and a pairing code from another device, or a CLI token (evp_c_...). A CLI token is used once to make a code and is not stored.</p>
-        <Pairing relayUrl={snapshot.settings.relayUrl} />
-      </Section>
-    );
-  }
-
   return (
     <>
-      <Section title="Relay">
-        <div className="row row-flat">
-          <span className="row-main">
-            <span className="row-title">{snapshot.settings.relayUrl}</span>
-            <span className="row-sub">{snapshot.connection === "online" ? "Connected" : snapshot.connection}</span>
+      <Head title="Setup" />
+      <Group title="RELAY">
+        <div className="set-card set-row">
+          <span className="set-main">
+            <span className="set-name">{snapshot.settings.relayUrl}</span>
+            <span className={`set-sub${snapshot.connection === "online" ? "" : " set-warn"}`}>
+              {snapshot.connection === "online" ? "Connected" : snapshot.connection}
+            </span>
           </span>
           <button
             type="button"
-            className="button button-quiet button-small"
+            className="set-btn"
             onClick={() => {
               if (window.confirm("Unpair this computer? Notes stop arriving until you pair again.")) evo.run(api.unpair);
             }}
@@ -179,48 +230,57 @@ function SetupPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
             Unpair
           </button>
         </div>
-      </Section>
-      <Section title="Link a hub">
-        <p className="settings-hint">On the hub, start the evo-pet link and copy the code it shows. Notes from the hub then arrive here as their own source.</p>
-        <form className="settings-form" onSubmit={link}>
-          <label className="field">
-            <span className="field-label">Hub URL</span>
-            <input type="url" spellCheck={false} placeholder="https://hub.example.com" required value={hubUrl} onChange={(e) => setHubUrl(e.target.value)} />
-          </label>
-          <label className="field">
-            <span className="field-label">Link code</span>
-            <input spellCheck={false} autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} />
-          </label>
+      </Group>
+      <Group title="LINK A HUB">
+        <form className="set-card set-card-lift set-form" onSubmit={link}>
+          <p className="set-sub">On the hub, start the evo-pet link and copy the code it shows. Notes from the hub then arrive here as their own source.</p>
+          <div className="set-fields">
+            <label className="set-field set-grow">
+              <span className="set-label">Hub</span>
+              <input className="set-input" type="url" spellCheck={false} placeholder="https://hub.example.com" required value={hubUrl} onChange={(e) => setHubUrl(e.target.value)} />
+            </label>
+            <label className="set-field">
+              <span className="set-label">Link code</span>
+              <input className="set-input set-mono" spellCheck={false} autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} />
+            </label>
+          </div>
           <Problem text={error} />
-          {linked && <p className="settings-ok">{linked}</p>}
-          <button type="submit" className="button button-primary" disabled={busy || !hubUrl.trim() || !code.trim()} aria-busy={busy}>
+          {linked && <p className="set-ok">{linked}</p>}
+          <button type="submit" className="set-btn set-btn-ink set-btn-big set-self-start" disabled={busy || !hubUrl.trim() || !code.trim()} aria-busy={busy}>
             {busy ? "Linking" : "Link hub"}
           </button>
         </form>
-      </Section>
+      </Group>
     </>
   );
 }
 
-function SourceRow({ source, snapshot, evo, onChanged, onCreated }: { source: Source; snapshot: Snapshot; evo: Evo; onChanged(): void; onCreated(c: CreatedSource): void }) {
-  const [hubCode, setHubCode] = useState("");
+const hostOf = (url: string | null | undefined): string | undefined => {
+  try {
+    return url ? new URL(url).host : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+function useSourceActions(source: Source, evo: Evo, onChanged: () => void, onCreated: (c: CreatedSource) => void) {
   const [rotating, setRotating] = useState(false);
   const [error, setError] = useState<string>();
   const hub = isHubSource(source);
-  const muted = snapshot.settings.mutedSources.includes(source.id);
 
-  const rotate = async () => {
+  const rotate = async (hubCode?: string) => {
     const warn = hub
       ? "Rotate this hub's token? The hub is relinked with the new one."
       : "Rotate this source's token and secret? The old ones stop working now.";
-    if (!window.confirm(warn)) return;
+    if (!window.confirm(warn)) return false;
     setRotating(true);
     setError(undefined);
     try {
-      onCreated(await api.rotateSource(source.id, hub ? hubCode.trim() : undefined));
-      setHubCode("");
+      onCreated(await api.rotateSource(source.id, hubCode));
+      return true;
     } catch (e) {
       setError(errorText(e));
+      return false;
     } finally {
       setRotating(false);
     }
@@ -234,42 +294,145 @@ function SourceRow({ source, snapshot, evo, onChanged, onCreated }: { source: So
     });
   };
 
+  return { rotating, error, rotate, remove };
+}
+
+type RowProps = { source: Source; snapshot: Snapshot; evo: Evo; onChanged(): void; onCreated(c: CreatedSource): void };
+
+function HubRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
+  const { rotating, error, rotate, remove } = useSourceActions(source, evo, onChanged, onCreated);
+  const [asking, setAsking] = useState(false);
+  const [hubCode, setHubCode] = useState("");
+  const muted = snapshot.settings.mutedSources.includes(source.id);
+
   return (
-    <li className="source">
-      <div className="row row-flat">
-        <span className="avatar" aria-hidden="true">
-          {source.name.slice(0, 1).toUpperCase()}
-        </span>
-        <span className="row-main">
-          <span className="row-title">
-            {source.name} {hub && <span className="chip chip-calm">hub</span>}
+    <li className="set-card">
+      <div className="set-row">
+        <span className="set-main">
+          <span className="set-name">{hostOf(source.inbound_url) ?? source.name}</span>
+          <span className="set-chips">
+            <button
+              type="button"
+              className={`set-chip${muted ? " set-chip-off" : " set-chip-on"}`}
+              aria-pressed={!muted}
+              title={muted ? `Unmute ${source.name}` : `Mute ${source.name}`}
+              onClick={() => evo.run(() => api.muteSource(source.id, !muted))}
+            >
+              {source.name}
+            </button>
           </span>
-          <span className="row-sub">added {ago(source.created_at, evo.now)}</span>
         </span>
-        {source.kind !== "cli" && <Toggle label="Muted" checked={muted} onChange={(m) => evo.run(() => api.muteSource(source.id, m))} />}
-        <button type="button" className="button button-quiet button-small" disabled={rotating || (hub && !hubCode.trim())} onClick={() => void rotate()}>
-          {rotating ? "Rotating" : "Rotate"}
+        <span className="set-meta">added {since(source.created_at, evo.now)}</span>
+        <button type="button" className="set-btn" aria-expanded={asking} onClick={() => setAsking((a) => !a)}>
+          Rotate
         </button>
-        <button type="button" className="button button-quiet button-small" onClick={remove}>
+        <button type="button" className="set-btn" onClick={remove}>
           Remove
         </button>
       </div>
-      {hub && (
-        <label className="field field-inline">
-          <span className="field-label">New link code from the hub, to rotate</span>
-          <input spellCheck={false} value={hubCode} onChange={(e) => setHubCode(e.target.value)} />
-        </label>
+      {asking && (
+        <form
+          className="set-fields set-inline"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void rotate(hubCode.trim()).then((ok) => {
+              if (!ok) return;
+              setHubCode("");
+              setAsking(false);
+            });
+          }}
+        >
+          <label className="set-field set-grow">
+            <span className="set-label">New link code from the hub, to rotate</span>
+            <input className="set-input set-mono" spellCheck={false} value={hubCode} onChange={(e) => setHubCode(e.target.value)} />
+          </label>
+          <button type="submit" className="set-btn set-btn-ink" disabled={rotating || !hubCode.trim()}>
+            {rotating ? "Rotating" : "Rotate"}
+          </button>
+        </form>
       )}
       <Problem text={error} />
     </li>
   );
 }
 
-function SourcesPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
+function HookRow({ source, snapshot, evo, onChanged, onCreated }: RowProps) {
+  const { rotating, error, rotate, remove } = useSourceActions(source, evo, onChanged, onCreated);
+  const muted = snapshot.settings.mutedSources.includes(source.id);
+  const url = webhookUrl(snapshot.settings.relayUrl ?? "");
+  return (
+    <li className="set-card">
+      <div className="set-row">
+        <span className="set-hook">
+          <span className="set-name set-hook-name">{source.name}</span>
+          <code className="set-url">{url}</code>
+        </span>
+        <span className="set-meta">{muted ? "muted" : `added ${since(source.created_at, evo.now)}`}</span>
+        <CopyButton value={url} />
+        <button type="button" className="set-btn" aria-pressed={muted} onClick={() => evo.run(() => api.muteSource(source.id, !muted))}>
+          {muted ? "Unmute" : "Mute"}
+        </button>
+        <button type="button" className="set-btn" disabled={rotating} onClick={() => void rotate()}>
+          {rotating ? "Rotating" : "Rotate"}
+        </button>
+        <button type="button" className="set-btn" onClick={remove}>
+          Remove
+        </button>
+      </div>
+      <Problem text={error} />
+    </li>
+  );
+}
+
+function AgentRow({ source, evo, onChanged, onCreated }: RowProps) {
+  const { rotating, error, rotate, remove } = useSourceActions(source, evo, onChanged, onCreated);
+  return (
+    <li className="set-card">
+      <div className="set-row">
+        <span className="set-main">
+          <span className="set-name">{source.name}</span>
+          <code className="set-url">EVO_PET_TOKEN=evp_c_••••••</code>
+        </span>
+        <span className="set-meta">added {since(source.created_at, evo.now)}</span>
+        <button type="button" className="set-btn" disabled={rotating} onClick={() => void rotate()}>
+          {rotating ? "Rotating" : "Rotate"}
+        </button>
+        <button type="button" className="set-btn" onClick={remove}>
+          Remove
+        </button>
+      </div>
+      <Problem text={error} />
+    </li>
+  );
+}
+
+function NameForm({ label, placeholder, submit, onCancel }: { label: string; placeholder: string; submit(name: string): Promise<void>; onCancel?(): void }) {
+  const [name, setName] = useState("");
+  return (
+    <form
+      className="set-card set-row set-dashed"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(name.trim()).then(() => setName(""));
+      }}
+    >
+      <input className="set-input set-grow" aria-label={placeholder} placeholder={placeholder} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      <button type="submit" className="set-btn set-btn-ink" disabled={!name.trim()}>
+        {label}
+      </button>
+      {onCancel && (
+        <button type="button" className="set-btn" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
+    </form>
+  );
+}
+
+function SourcesPage({ snapshot, evo, setPage }: { snapshot: Snapshot; evo: Evo; setPage: SetPage }) {
   const sources = useLoad(api.listSources, []);
   const [created, setCreated] = useState<CreatedSource>();
-  const [name, setName] = useState("");
-  const [cliName, setCliName] = useState("");
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string>();
   const relayUrl = snapshot.settings.relayUrl ?? "";
 
@@ -278,107 +441,163 @@ function SourcesPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
     sources.reload();
   };
 
-  const create = (kind: "source" | "cli") => async (e: FormEvent) => {
-    e.preventDefault();
+  const create = (kind: "source" | "cli") => async (name: string) => {
     setError(undefined);
     try {
-      made(kind === "source" ? await api.createSource(name.trim()) : await api.createCliToken(cliName.trim()));
-      if (kind === "source") setName("");
-      else setCliName("");
+      made(kind === "source" ? await api.createSource(name) : await api.createCliToken(name));
+      if (kind === "source") setAdding(false);
     } catch (err) {
       setError(errorText(err));
+      throw err;
     }
   };
 
   const all = sources.value ?? [];
-  const feeds = all.filter((s) => s.kind !== "cli");
+  const hubs = all.filter((s) => s.kind !== "cli" && isHubSource(s));
+  const hooks = all.filter((s) => s.kind !== "cli" && !isHubSource(s));
   const clis = all.filter((s) => s.kind === "cli");
-  const hubs = feeds.filter(isHubSource).length;
+  const row = (Row: (p: RowProps) => ReactNode) => (s: Source) => (
+    <Row key={s.id} source={s} snapshot={snapshot} evo={evo} onChanged={sources.reload} onCreated={made} />
+  );
 
   return (
     <>
+      <Head
+        title="Sources"
+        aside={
+          <button type="button" className="set-btn set-btn-ink set-btn-big" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
+            New webhook
+          </button>
+        }
+      />
       {created && <Secrets created={created} relayUrl={relayUrl} onDone={() => setCreated(undefined)} />}
-      <Section title="Webhook">
-        <p className="settings-hint">
-          Sources post notes here with their own token. A hub posts through its link ({HUB_WEBHOOK_PATH}...), so it needs no setup here.
-        </p>
-        <CopyField label="Notes webhook" value={webhookUrl(relayUrl)} />
-      </Section>
-      <Section title={`Sources${hubs > 0 ? `, ${hubs} hub${hubs > 1 ? "s" : ""}` : ""}`}>
-        <Problem text={sources.error} />
-        {!sources.value && !sources.error && <div className="spinner" role="status" aria-label="Loading" />}
-        <ul className="rows">
-          {feeds.map((s) => (
-            <SourceRow key={s.id} source={s} snapshot={snapshot} evo={evo} onChanged={sources.reload} onCreated={made} />
-          ))}
-        </ul>
-        <form className="settings-inline" onSubmit={create("source")}>
-          <input aria-label="Source name" placeholder="New source name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="submit" className="button button-quiet" disabled={!name.trim()}>
-            Add source
-          </button>
-        </form>
-      </Section>
-      <Section title="CLI and MCP tokens">
-        <ul className="rows">
-          {clis.map((s) => (
-            <SourceRow key={s.id} source={s} snapshot={snapshot} evo={evo} onChanged={sources.reload} onCreated={made} />
-          ))}
-        </ul>
-        <form className="settings-inline" onSubmit={create("cli")}>
-          <input aria-label="Token name" placeholder="Token name, e.g. laptop" maxLength={80} value={cliName} onChange={(e) => setCliName(e.target.value)} />
-          <button type="submit" className="button button-quiet" disabled={!cliName.trim()}>
-            New token
-          </button>
-        </form>
-      </Section>
-      <Problem text={error} />
+      <Problem text={sources.error ?? error} />
+      {!sources.value && !sources.error && <div className="spinner" role="status" aria-label="Loading" />}
+      <Group title="HUBS">
+        <ul className="set-list">{hubs.map(row(HubRow))}</ul>
+        {sources.value && hubs.length === 0 && (
+          <div className="set-card set-row set-dashed">
+            <span className="set-main set-sub">No hub linked yet. A hub posts through its link ({HUB_WEBHOOK_PATH}...), so it needs no webhook.</span>
+            <button type="button" className="set-btn" onClick={() => setPage("setup")}>
+              Link a hub
+            </button>
+          </div>
+        )}
+      </Group>
+      <Group title="WEBHOOKS">
+        {adding && <NameForm label="Add webhook" placeholder="Webhook name, e.g. GitHub" submit={create("source")} onCancel={() => setAdding(false)} />}
+        <ul className="set-list">{hooks.map(row(HookRow))}</ul>
+        {sources.value && hooks.length === 0 && !adding && <p className="set-sub">No webhooks yet. Sources post notes to {webhookUrl(relayUrl)} with their own token.</p>}
+      </Group>
+      <Group title="AGENTS ON YOUR MACHINES">
+        <ul className="set-list">{clis.map(row(AgentRow))}</ul>
+        <NameForm label="New token" placeholder="Token name, e.g. laptop" submit={create("cli")} />
+      </Group>
     </>
+  );
+}
+
+const KIND_SWATCH: Record<NoteKind | "urgent", string> = {
+  urgent: "var(--urgent)",
+  decide: "var(--note-decide)",
+  do: "var(--note-do)",
+  step: "var(--note-step)",
+  visual: "var(--note-visual)",
+  fyi: "var(--note-fyi)",
+};
+
+function KindRow({ id, label, pinned, fixed, onChange }: { id: string; label: string; pinned: boolean; fixed?: boolean; onChange?(pinned: boolean): void }) {
+  return (
+    <tr>
+      <th scope="row">
+        <span className="set-kind">
+          <span className="set-swatch" aria-hidden="true" style={{ background: KIND_SWATCH[id as NoteKind | "urgent"] }} />
+          {label}
+        </span>
+      </th>
+      <td>
+        <input type="radio" name={`pin-${id}`} aria-label={`${label}: pinned on screen`} checked={pinned} disabled={fixed} onChange={() => onChange?.(true)} />
+      </td>
+      <td>
+        <input type="radio" name={`pin-${id}`} aria-label={`${label}: tray only`} checked={!pinned} disabled={fixed} onChange={() => onChange?.(false)} />
+      </td>
+    </tr>
   );
 }
 
 function OnScreenPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
   const { onScreen, maxPinned, presenting, launchAtLogin } = snapshot.settings;
+  const setMax = (n: number) => evo.run(() => api.saveSettings({ maxPinned: Math.min(MAX_PINNED, Math.max(1, n)) }));
   return (
     <>
-      <Section title="Pin on screen">
-        <p className="settings-hint">Kinds left off stay in the tray. Urgent notes always pin.</p>
-        <div className="toggles">
-          {(Object.keys(KIND_LABEL) as NoteKind[]).map((k) => (
-            <Toggle key={k} label={KIND_LABEL[k]} checked={onScreen[k]} onChange={(v) => evo.run(() => api.saveSettings({ onScreen: { ...onScreen, [k]: v } }))} />
+      <Head title="On screen" />
+      <table className="set-table">
+        <thead>
+          <tr>
+            <th scope="col">Kind</th>
+            <th scope="col">Pinned on screen</th>
+            <th scope="col">Tray only</th>
+          </tr>
+        </thead>
+        <tbody>
+          <KindRow id="urgent" label="Urgent" pinned fixed />
+          {KINDS.map(({ kind, label }) => (
+            <KindRow key={kind} id={kind} label={label} pinned={onScreen[kind]} onChange={(v) => evo.run(() => api.saveSettings({ onScreen: { ...onScreen, [kind]: v } }))} />
           ))}
+        </tbody>
+      </table>
+      <div className="set-pair">
+        <div className="set-card set-box">
+          <span className="set-strong">At most on screen</span>
+          <div className="set-stepper">
+            <button type="button" className="set-step-btn" aria-label="Fewer" disabled={maxPinned <= 1} onClick={() => setMax(maxPinned - 1)}>
+              -
+            </button>
+            <output className="set-count" aria-label="Notes pinned at once">
+              {maxPinned}
+            </output>
+            <button type="button" className="set-step-btn" aria-label="More" disabled={maxPinned >= MAX_PINNED} onClick={() => setMax(maxPinned + 1)}>
+              +
+            </button>
+          </div>
+          <span className="set-sub">The rest wait in the tray behind +N.</span>
         </div>
-      </Section>
-      <Section title="At most">
-        <label className="field field-inline">
-          <span className="field-label">Notes pinned at once</span>
-          <input
-            type="number"
-            min={1}
-            max={6}
-            value={maxPinned}
-            onChange={(e) => {
-              const n = Math.min(6, Math.max(1, Number(e.target.value) || 1));
-              evo.run(() => api.saveSettings({ maxPinned: n }));
-            }}
-          />
-        </label>
-      </Section>
-      <Section title="Presenting">
-        <Toggle label="Presenting" hint="Only urgent notes show while you present." checked={presenting} onChange={(v) => evo.run(() => api.setPresenting(v))} />
-      </Section>
-      <Section title="Start">
-        <Toggle label="Open at login" checked={launchAtLogin} onChange={(v) => evo.run(() => api.saveSettings({ launchAtLogin: v }))} />
-      </Section>
+        <div className="set-card set-box">
+          <span className="set-strong">While you present</span>
+          <div className="set-pills" role="radiogroup" aria-label="Presenting">
+            <button type="button" role="radio" aria-checked={!presenting} className={presenting ? "pill" : "pill pill-ink"} onClick={() => evo.run(() => api.setPresenting(false))}>
+              Show all notes
+            </button>
+            <button type="button" role="radio" aria-checked={presenting} className={presenting ? "pill pill-ink" : "pill"} onClick={() => evo.run(() => api.setPresenting(true))}>
+              Urgent only, as a thin bar
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="set-checks">
+        <Check label="Start at login" checked={launchAtLogin} onChange={(v) => evo.run(() => api.saveSettings({ launchAtLogin: v }))} />
+      </div>
     </>
   );
 }
 
+function quietSpans(q: QuietHours, day: number): [number, number][] {
+  const start = parseClock(q.start);
+  const end = parseClock(q.end);
+  if (!q.enabled || start === undefined || end === undefined || start === end) return [];
+  if (start < end) return q.days.includes(day) ? [[start, end]] : [];
+  const spans: [number, number][] = [];
+  if (q.days.includes((day + 6) % 7)) spans.push([0, end]);
+  if (q.days.includes(day)) spans.push([start, DAY_MINUTES]);
+  return spans;
+}
+
 function quietState(snapshot: Snapshot): string {
-  const { quiet } = snapshot;
-  if (!quiet.active) return "Pip is awake";
-  if (quiet.schedule) return "Quiet now, by the schedule";
-  return "Quiet now, because the system is in focus mode";
+  const { quiet, settings } = snapshot;
+  const q = settings.quietHours;
+  if (!quiet.active) return q.enabled ? `Now: awake until ${q.start}` : "Now: awake";
+  if (quiet.schedule) return `Now: quiet until ${q.end}`;
+  return "Now: quiet, focus mode";
 }
 
 function QuietPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
@@ -400,68 +619,85 @@ function QuietPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
 
   return (
     <>
-      <p className={`quiet-state ${snapshot.quiet.active ? "quiet-state-on" : ""}`} role="status">
-        {quietState(snapshot)}
-        {snapshot.quiet.focus !== null && `, focus mode ${snapshot.quiet.focus ? "on" : "off"}`}
-      </p>
-      <Section title="Schedule">
-        <Toggle label="Quiet on a schedule" checked={q.enabled} onChange={(v) => save({ enabled: v })} />
-        <div className="settings-inline">
-          <label className="field field-inline">
-            <span className="field-label">From</span>
+      <Head
+        title="Quiet hours"
+        aside={
+          <span className={`set-now${snapshot.quiet.active ? " set-now-quiet" : ""}`} role="status">
+            <Pip mood={snapshot.quiet.active ? "quiet" : "allClear"} notes={[]} size={24} />
+            {quietState(snapshot)}
+          </span>
+        }
+      />
+      <div className={`set-card set-week${q.enabled ? "" : " set-week-off"}`}>
+        <div className="set-hours" aria-hidden="true">
+          <span>0:00</span>
+          <span>6:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>24:00</span>
+        </div>
+        <div role="group" aria-label="Days">
+          {WEEK.map((day) => (
+            <div key={day} className="set-day">
+              <button type="button" className="set-day-name" aria-pressed={q.days.includes(day)} disabled={!q.enabled} onClick={() => save({ days: toggleDay(q.days, day) })}>
+                {DAY_LABELS[day]}
+              </button>
+              <span className="set-bar" aria-hidden="true">
+                {quietSpans(q, day).map(([a, b]) => (
+                  <span key={a} className="set-bar-quiet" style={{ left: `${(a / DAY_MINUTES) * 100}%`, width: `${((b - a) / DAY_MINUTES) * 100}%` }} />
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="set-week-controls">
+          <Check label="Quiet on a schedule" checked={q.enabled} onChange={(v) => save({ enabled: v })} />
+          <label className="set-clock">
+            <span>From</span>
             <input type="time" value={start} disabled={!q.enabled} onChange={(e) => setStart(e.target.value)} onBlur={() => saveClock("start", start)} />
           </label>
-          <label className="field field-inline">
-            <span className="field-label">To</span>
+          <label className="set-clock">
+            <span>to</span>
             <input type="time" value={end} disabled={!q.enabled} onChange={(e) => setEnd(e.target.value)} onBlur={() => saveClock("end", end)} />
           </label>
         </div>
-        <div className="days" role="group" aria-label="Days">
-          {DAY_LABELS.map((label, day) => (
-            <button
-              key={label}
-              type="button"
-              className="day"
-              aria-pressed={q.days.includes(day)}
-              disabled={!q.enabled}
-              onClick={() => save({ days: toggleDay(q.days, day) })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="settings-hint">A window past midnight belongs to the day it starts.</p>
-      </Section>
-      <Section title="While quiet">
-        <Toggle label="Urgent notes still wake Pip" checked={q.allowUrgent} onChange={(v) => save({ allowUrgent: v })} />
-        <Toggle label="Follow the system's focus mode" hint="Do Not Disturb on macOS, notification banners off on Linux." checked={q.followFocus} onChange={(v) => save({ followFocus: v })} />
-        <p className="settings-hint">Presenting (On screen page) shows urgent notes only.</p>
-      </Section>
-      <Section title="Mentions">
-        <label className="field">
-          <span className="field-label">Names that mention you in chats, comma separated</span>
-          <input spellCheck={false} value={names} onChange={(e) => setNames(e.target.value)} onBlur={saveNames} />
-        </label>
-      </Section>
+        <span className="set-sub set-week-note">Tap a day to add or drop it. A window past midnight belongs to the day it starts.</span>
+      </div>
+      <div className="set-checks set-checks-grid">
+        <Check label="Urgent still wakes Pip" checked={q.allowUrgent} onChange={(v) => save({ allowUrgent: v })} />
+        <Check label="Follow the system's focus mode" hint="Do Not Disturb on macOS, notification banners off on Linux." checked={q.followFocus} onChange={(v) => save({ followFocus: v })} />
+      </div>
+      <label className="set-field set-names">
+        <span className="set-label">Names that mention you in chats, comma separated</span>
+        <input className="set-input" spellCheck={false} value={names} onChange={(e) => setNames(e.target.value)} onBlur={saveNames} />
+      </label>
     </>
   );
 }
 
-function PairPhone({ relayUrl }: { relayUrl: string }) {
+function left(expiresAt: string, now: number): string {
+  const s = Math.max(0, Math.round((Date.parse(expiresAt) - now) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function AddPhone({ relayUrl }: { relayUrl: string }) {
   const [code, setCode] = useState<PairingCode>();
   const [qr, setQr] = useState<string>();
   const [error, setError] = useState<string>();
+  const [now, setNow] = useState(Date.now);
   const uri = code ? pairingUri({ relay: relayUrl, code: code.code }) : undefined;
 
   useEffect(() => {
     if (!uri) return;
     let live = true;
-    QRCode.toDataURL(uri, { width: QR_SIZE, margin: 1, errorCorrectionLevel: "M" }).then(
+    QRCode.toDataURL(uri, { width: QR_SIZE * 2, margin: 0, errorCorrectionLevel: "M", color: { dark: "#1F2430", light: "#FFFFFF" } }).then(
       (url) => live && setQr(url),
       (e: unknown) => live && setError(errorText(e)),
     );
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       live = false;
+      clearInterval(id);
     };
   }, [uri]);
 
@@ -472,28 +708,37 @@ function PairPhone({ relayUrl }: { relayUrl: string }) {
   };
 
   return (
-    <div className="pair-phone">
-      {uri ? (
+    <section className="set-card set-card-lift set-phone" aria-label="Add a phone">
+      <h2 className="set-phone-title">Add a phone</h2>
+      {uri && code ? (
         <>
-          {qr ? <img className="qr" src={qr} width={QR_SIZE} height={QR_SIZE} alt="Pairing QR code" /> : <div className="qr spinner" />}
-          <div className="pair-phone-text">
-            <p>Scan with the evo-pet app on your phone, or type the code.</p>
-            <p className="pair-code">{code?.code}</p>
-            <CopyField label="Link" value={uri} />
-            {code && <p className="row-sub">Expires {new Date(code.expires_at).toLocaleTimeString()}, works once.</p>}
-            <button type="button" className="button button-quiet button-small" onClick={make}>
+          <div className="set-qr">{qr ? <img src={qr} width={QR_SIZE} height={QR_SIZE} alt="Pairing QR code" /> : <div className="spinner" />}</div>
+          <div className="set-code">{code.code}</div>
+          <div className="set-sub">Expires in {left(code.expires_at, now)}, works once</div>
+          <div className="set-pills">
+            <CopyButton value={uri} label="Copy link" />
+            <button type="button" className="set-btn" onClick={make}>
               New code
             </button>
           </div>
         </>
       ) : (
-        <button type="button" className="button button-primary" onClick={make}>
-          Pair a phone
-        </button>
+        <>
+          <p className="set-sub">Scan a code with the evo-pet app on your phone, or type it in.</p>
+          <button type="button" className="set-btn set-btn-ink set-btn-big" onClick={make}>
+            Show a code
+          </button>
+        </>
       )}
       <Problem text={error} />
-    </div>
+    </section>
   );
+}
+
+function deviceIcon(platform: string): string {
+  if (platform === "ios" || platform === "android") return ICON.phone;
+  if (platform === "macos") return ICON.laptop;
+  return ICON.desk;
 }
 
 function DevicesPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
@@ -506,31 +751,73 @@ function DevicesPage({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
     });
   };
   return (
-    <>
-      <Section title="Pair a phone">
-        <PairPhone relayUrl={snapshot.settings.relayUrl ?? ""} />
-      </Section>
-      <Section title="Devices" aside={<button type="button" className="button button-quiet button-small" onClick={devices.reload}>Refresh</button>}>
+    <div className="set-devices">
+      <div className="set-devices-list">
+        <Head
+          title="Devices"
+          aside={
+            <button type="button" className="set-btn" onClick={devices.reload}>
+              Refresh
+            </button>
+          }
+        />
         <Problem text={devices.error} />
-        <ul className="rows">
+        <ul className="set-list">
           {(devices.value ?? []).map((d) => (
-            <li key={d.id} className="row row-flat">
-              <span className="row-main">
-                <span className="row-title">{d.name}</span>
-                <span className="row-sub">
-                  {d.platform}
-                  {d.push ? ", push on" : ""}
-                  {d.last_seen_at ? `, seen ${ago(d.last_seen_at, evo.now)}` : ""}
+            <li key={d.id} className="set-card set-row">
+              <span className="set-device-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={deviceIcon(d.platform)} />
+                </svg>
+              </span>
+              <span className="set-main">
+                <span className="set-name">{d.name}</span>
+                <span className="set-chips">
+                  <span className="set-tag">{PLATFORM[d.platform] ?? d.platform}</span>
+                  {d.push && <span className="set-tag set-tag-on">Push on</span>}
+                  {d.last_seen_at && <span className="set-tag">Seen {since(d.last_seen_at, evo.now)}</span>}
                 </span>
               </span>
-              <button type="button" className="button button-quiet button-small" onClick={() => remove(d)}>
+              <button type="button" className="set-btn" onClick={() => remove(d)}>
                 Remove
               </button>
             </li>
           ))}
         </ul>
-      </Section>
-    </>
+      </div>
+      <AddPhone relayUrl={snapshot.settings.relayUrl ?? ""} />
+    </div>
+  );
+}
+
+function Rail({ paired, page, setPage }: { paired: boolean; page: Page; setPage: SetPage }) {
+  if (!paired) {
+    return (
+      <nav className="set-rail set-rail-wizard" aria-label="First run">
+        <div className="set-rail-pip">
+          <Pip mood="cheer" notes={[]} size={110} />
+        </div>
+        <ol className="set-steps">
+          {FIRST_RUN.map((s, i) => (
+            <li key={s.page}>
+              <button type="button" className="set-rail-item" aria-current={s.page === page ? "step" : undefined} onClick={() => setPage(s.page)}>
+                <span className="set-step-n">{i + 1}</span>
+                {s.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    );
+  }
+  return (
+    <nav className="set-rail" aria-label="Settings">
+      {RAIL.map((p) => (
+        <button key={p} type="button" className={`set-rail-item${p === "setup" ? " set-rail-last" : ""}`} aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}>
+          {PAGE_LABEL[p]}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -549,26 +836,27 @@ export function Settings() {
     };
   }, []);
 
-  if (!snapshot) return <div className="settings" />;
+  if (!snapshot) return <div className="set" />;
   const needsPairing = !snapshot.paired && page !== "setup" && page !== "on-screen" && page !== "quiet-hours";
 
   return (
-    <div className="settings">
-      <nav className="settings-nav" aria-label="Settings">
-        {PAGES.map((p) => (
-          <button key={p} type="button" className="settings-nav-item" aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}>
-            {PAGE_LABEL[p]}
-          </button>
-        ))}
-      </nav>
-      <main className="settings-body">
-        <h1 className="settings-title">{PAGE_LABEL[page]}</h1>
+    <div className="set">
+      <Rail paired={snapshot.paired} page={page} setPage={setPage} />
+      <main className="set-body">
         {needsPairing ? (
-          <p className="settings-hint">Pair with a relay on the Setup page first.</p>
+          <>
+            <Head title={page === "devices" ? "Add your phone" : "Webhooks and agents"} />
+            <div className="set-card set-row set-dashed">
+              <span className="set-main set-sub">Pair this device with your relay first.</span>
+              <button type="button" className="set-btn set-btn-ink" onClick={() => setPage("setup")}>
+                Pair this device
+              </button>
+            </div>
+          </>
         ) : (
           <>
-            {page === "setup" && <SetupPage snapshot={snapshot} evo={evo} />}
-            {page === "sources" && <SourcesPage snapshot={snapshot} evo={evo} />}
+            {page === "setup" && (snapshot.paired ? <SetupPage snapshot={snapshot} evo={evo} /> : <FirstRunPage relayUrl={snapshot.settings.relayUrl} />)}
+            {page === "sources" && <SourcesPage snapshot={snapshot} evo={evo} setPage={setPage} />}
             {page === "on-screen" && <OnScreenPage snapshot={snapshot} evo={evo} />}
             {page === "quiet-hours" && <QuietPage snapshot={snapshot} evo={evo} />}
             {page === "devices" && <DevicesPage snapshot={snapshot} evo={evo} />}

@@ -28,7 +28,8 @@ export type Scenario = {
 const DESK = 1440;
 const DESK_H = 900;
 const PANEL = { width: 380, height: 560 };
-const SETTINGS = { width: 880, height: 640 };
+const SETUP = { width: 960, height: 640 };
+const SETTINGS = { width: 1200, height: 760 };
 const BACKDROP = "html[data-window],html[data-window] body{background:#cfd8e3!important}";
 
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
@@ -374,6 +375,14 @@ export function scenarios(): Scenario[] {
       snapshot: snap([], { paired: false, connection: "unpaired" }, { relayUrl: null }),
     },
     {
+      file: "desktop-setup.png",
+      artboard: "Desktop: first run in Settings, pair this device",
+      label: "settings",
+      ...SETUP,
+      hash: "setup",
+      snapshot: snap([], { paired: false, connection: "unpaired" }, { relayUrl: null }),
+    },
+    {
       file: "desktop-settings-setup.png",
       artboard: "Desktop: Settings, Setup",
       label: "settings",
@@ -414,7 +423,7 @@ export function scenarios(): Scenario[] {
       hash: "devices",
       snapshot: snap([]),
       responses: { list_devices: devices, create_pairing_code: { code: "K7Q2M9XD", expires_at: new Date(Date.now() + 600_000).toISOString() } },
-      actions: [{ at: 300, click: "button", text: "Pair a phone" }],
+      actions: [{ at: 300, click: "button", text: "Show a code" }],
     },
   ];
 }
