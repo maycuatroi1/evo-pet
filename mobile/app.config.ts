@@ -7,6 +7,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "evo-pet",
   slug: "evo-pet",
+  owner: "maycuatroi",
   version: "0.1.0",
   scheme: "evopet",
   orientation: "portrait",
@@ -14,6 +15,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: true,
+    config: { usesNonExemptEncryption: false },
     infoPlist: {
       NSSupportsLiveActivities: true,
       NSSupportsLiveActivitiesFrequentUpdates: true,
@@ -46,6 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   extra: {
     eas: {
+      projectId: "9a0ab8ee-a8d3-4655-9520-5d60a108f0e1",
       build: {
         experimental: {
           ios: {
