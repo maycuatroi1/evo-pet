@@ -70,3 +70,15 @@ test("quiet hours pin only urgent notes, or none when urgent notes are held too"
   assert.deepEqual(keys(layout(notes, settings, "none").pinned), []);
   assert.equal(layout(notes, settings, "none").tray.length, 3);
 });
+
+test("a note pinned by hand goes on screen ahead of the others, after urgent ones", () => {
+  const notes = [note("a", "decide"), note("b", "decide"), note("v", "visual"), note("u", "do", { urgent: true })];
+  const plan = layout(notes, { ...settings, maxPinned: 2, pinned: ["v"] });
+  assert.deepEqual(keys(plan.pinned), ["u", "v"]);
+  assert.deepEqual(keys(plan.overflow), ["a", "b"]);
+});
+
+test("quiet hours keep a hand-pinned note off screen", () => {
+  const plan = layout([note("v", "visual")], { ...settings, pinned: ["v"] }, "urgent");
+  assert.deepEqual(plan.pinned, []);
+});

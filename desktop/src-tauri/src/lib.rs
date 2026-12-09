@@ -67,6 +67,7 @@ pub fn run() {
             commands::set_tray_lamp,
             commands::save_settings,
             commands::show_settings,
+            commands::show_chat,
             commands::unpair,
             commands::list_sources,
             commands::create_source,

@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "set_tray_lamp",
     "save_settings",
     "show_settings",
+    "show_chat",
     "unpair",
     "list_sources",
     "create_source",

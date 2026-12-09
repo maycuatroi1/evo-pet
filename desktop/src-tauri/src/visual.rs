@@ -19,7 +19,9 @@ form-action 'none'; base-uri 'none'";
 pub const WINDOW_PREFIX: &str = "visual-";
 pub const BAR_PREFIX: &str = "visualbar-";
 pub const DOC_PREFIX: &str = "visualdoc-";
-const BAR_HEIGHT: f64 = 44.0;
+const BAR_HEIGHT: f64 = 62.0;
+const DOC_INSET: f64 = 14.0;
+const PAPER: tauri::window::Color = tauri::window::Color(0xFF, 0xFB, 0xF0, 0xFF);
 const MAX_HTML_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Clone, Debug, Serialize)]
@@ -29,6 +31,26 @@ pub struct FrameInfo {
     pub title: String,
     pub link: Option<String>,
     pub pinned: bool,
+    pub format: &'static str,
+}
+
+pub fn format_of(body: Option<&str>, content: Option<&str>) -> &'static str {
+    let is_svg = |t: &str| {
+        let t = t.trim_start();
+        let t = t.strip_prefix("<?xml").map_or(t, |r| {
+            r.split_once("?>").map_or(r, |(_, rest)| rest).trim_start()
+        });
+        t.get(..4).is_some_and(|p| p.eq_ignore_ascii_case("<svg"))
+    };
+    if body.is_some_and(is_svg) || content.is_some_and(is_svg) {
+        return "SVG";
+    }
+    let canvas = |t: &str| t.to_ascii_lowercase().contains("<canvas");
+    if body.is_some_and(canvas) || content.is_some_and(canvas) {
+        "CANVAS"
+    } else {
+        "HTML"
+    }
 }
 
 struct Frame {
@@ -114,6 +136,16 @@ pub fn respond<R: Runtime>(
     response.expect("visual response")
 }
 
+fn doc_frame(window: LogicalSize<f64>) -> (LogicalPosition<f64>, LogicalSize<f64>) {
+    (
+        LogicalPosition::new(DOC_INSET, BAR_HEIGHT + DOC_INSET),
+        LogicalSize::new(
+            (window.width - 2.0 * DOC_INSET).max(0.0),
+            (window.height - BAR_HEIGHT - 2.0 * DOC_INSET).max(0.0),
+        ),
+    )
+}
+
 fn layout<R: Runtime>(window: &Window<R>, id: u32) -> tauri::Result<()> {
     let scale = window.scale_factor()?;
     let size = window.inner_size()?.to_logical::<f64>(scale);
@@ -123,11 +155,9 @@ fn layout<R: Runtime>(window: &Window<R>, id: u32) -> tauri::Result<()> {
         bar.set_size(LogicalSize::new(size.width, BAR_HEIGHT))?;
     }
     if let Some(doc) = app.get_webview(&format!("{DOC_PREFIX}{id}")) {
-        doc.set_position(LogicalPosition::new(0.0, BAR_HEIGHT))?;
-        doc.set_size(LogicalSize::new(
-            size.width,
-            (size.height - BAR_HEIGHT).max(0.0),
-        ))?;
+        let (position, doc_size) = doc_frame(size);
+        doc.set_position(position)?;
+        doc.set_size(doc_size)?;
     }
     Ok(())
 }
@@ -137,6 +167,7 @@ pub fn open<R: Runtime>(
     key: String,
     title: String,
     link: Option<String>,
+    format: &'static str,
     html: String,
 ) -> anyhow::Result<()> {
     anyhow::ensure!(html.len() <= MAX_HTML_BYTES, "a visual holds at most 2 MB");
@@ -150,6 +181,7 @@ pub fn open<R: Runtime>(
                 title: title.clone(),
                 link,
                 pinned: false,
+                format,
             },
             html,
         },
@@ -166,6 +198,7 @@ fn build<R: Runtime>(app: &AppHandle<R>, id: u32, title: &str) -> anyhow::Result
         .title(title)
         .inner_size(960.0, 720.0)
         .min_inner_size(360.0, 240.0)
+        .background_color(PAPER)
         .build()?;
     let scale = window.scale_factor()?;
     let size = window.inner_size()?.to_logical::<f64>(scale);
@@ -186,11 +219,8 @@ fn build<R: Runtime>(app: &AppHandle<R>, id: u32, title: &str) -> anyhow::Result
     .disable_drag_drop_handler()
     .on_navigation(move |url| is_document_url(url, id))
     .on_new_window(|_, _| NewWindowResponse::Deny);
-    window.add_child(
-        doc,
-        LogicalPosition::new(0.0, BAR_HEIGHT),
-        LogicalSize::new(size.width, (size.height - BAR_HEIGHT).max(0.0)),
-    )?;
+    let (position, doc_size) = doc_frame(size);
+    window.add_child(doc, position, doc_size)?;
     let handle = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
@@ -218,6 +248,30 @@ mod tests {
         assert_eq!(frame_id("visualbar-7", BAR_PREFIX), Some(7));
         assert_eq!(frame_id("visualdoc-7", BAR_PREFIX), None);
         assert_eq!(frame_id("panel", BAR_PREFIX), None);
+    }
+
+    #[test]
+    fn the_toolbar_names_the_format() {
+        assert_eq!(format_of(Some("<svg viewBox='0 0 1 1'/>"), None), "SVG");
+        assert_eq!(
+            format_of(None, Some("<?xml version='1.0'?>\n<svg/>")),
+            "SVG"
+        );
+        assert_eq!(
+            format_of(Some("chart"), Some("<CANVAS id=c></canvas>")),
+            "CANVAS"
+        );
+        assert_eq!(format_of(None, Some("<h1>Report</h1>")), "HTML");
+    }
+
+    #[test]
+    fn the_document_sits_inset_below_the_toolbar() {
+        let (at, size) = doc_frame(LogicalSize::new(960.0, 720.0));
+        assert_eq!((at.x, at.y), (DOC_INSET, BAR_HEIGHT + DOC_INSET));
+        assert_eq!(
+            (size.width, size.height),
+            (960.0 - 28.0, 720.0 - BAR_HEIGHT - 28.0)
+        );
     }
 
     #[test]

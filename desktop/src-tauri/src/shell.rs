@@ -18,6 +18,8 @@ pub const FOCUS_EVENT: &str = "evo://focus";
 pub const TABS: [&str; 3] = ["notes", "chats", "done"];
 pub const SETTINGS: &str = "settings";
 pub const PAGE_EVENT: &str = "evo://page";
+pub const CHAT: &str = "chat";
+pub const CHAT_EVENT: &str = "evo://chat";
 pub const PAGES: [&str; 5] = ["setup", "sources", "on-screen", "quiet-hours", "devices"];
 const TRAY_ID: &str = "evo-pet";
 const PANEL_WIDTH: f64 = 380.0;
@@ -227,6 +229,41 @@ pub fn show_settings(app: &AppHandle, page: &str) -> tauri::Result<()> {
     window.set_focus()
 }
 
+pub fn chat_fragment(chat: &str) -> String {
+    chat.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+pub fn show_chat(app: &AppHandle, chat: Option<&str>) -> tauri::Result<()> {
+    let window = match app.get_webview_window(CHAT) {
+        Some(window) => window,
+        None => WebviewWindowBuilder::new(
+            app,
+            CHAT,
+            WebviewUrl::App(
+                format!("index.html#{}", chat_fragment(chat.unwrap_or_default())).into(),
+            ),
+        )
+        .title("evo-pet chats")
+        .inner_size(1080.0, 720.0)
+        .min_inner_size(720.0, 480.0)
+        .build()?,
+    };
+    if let Some(panel) = app.get_webview_window(PANEL) {
+        let _ = panel.hide();
+    }
+    if let Some(chat) = chat {
+        window.emit(CHAT_EVENT, chat)?;
+    }
+    window.show()?;
+    window.unminimize()?;
+    window.set_focus()
+}
+
 fn toggle_panel(app: &AppHandle, anchor: Option<Area>) -> tauri::Result<()> {
     match app.get_webview_window(PANEL) {
         Some(panel) if panel.is_visible()? => panel.hide(),
@@ -386,6 +423,12 @@ mod tests {
         let (x, y) = panel_origin(WORK, (380, 560), Some(top_icon));
         assert_eq!(x, 612 - 190);
         assert_eq!(y, 24 + PANEL_MARGIN / 2);
+    }
+
+    #[test]
+    fn a_chat_id_rides_in_the_fragment_escaped() {
+        assert_eq!(chat_fragment("chat-1_a.b"), "chat-1_a.b");
+        assert_eq!(chat_fragment("a b#c"), "a%20b%23c");
     }
 
     #[test]

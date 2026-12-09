@@ -47,6 +47,14 @@ pub fn in_schedule(q: &QuietHours, weekday_from_sunday: u32, minute: u32) -> boo
     minute < end && on((weekday_from_sunday + 6) % 7)
 }
 
+pub fn quiet_until(settings: &Settings, now: chrono::DateTime<chrono::Local>) -> bool {
+    settings
+        .quiet_until
+        .as_deref()
+        .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+        .is_some_and(|until| until > now)
+}
+
 pub fn evaluate(settings: &Settings, focus: Option<bool>) -> Quiet {
     let now = chrono::Local::now();
     let schedule = in_schedule(
@@ -56,7 +64,7 @@ pub fn evaluate(settings: &Settings, focus: Option<bool>) -> Quiet {
     );
     let follows = settings.quiet_hours.follow_focus && focus == Some(true);
     Quiet {
-        active: schedule || follows,
+        active: schedule || follows || quiet_until(settings, now),
         schedule,
         focus,
     }
@@ -165,5 +173,17 @@ mod tests {
         settings.quiet_hours.follow_focus = false;
         assert!(!evaluate(&settings, Some(true)).active);
         assert!(!evaluate(&settings, None).active);
+    }
+
+    #[test]
+    fn quiet_until_lasts_until_its_time() {
+        let now = chrono::Local::now();
+        let mut settings = Settings::default();
+        assert!(!quiet_until(&settings, now));
+        settings.quiet_until = Some((now + chrono::Duration::minutes(30)).to_rfc3339());
+        assert!(quiet_until(&settings, now));
+        assert!(evaluate(&settings, None).active);
+        settings.quiet_until = Some((now - chrono::Duration::minutes(1)).to_rfc3339());
+        assert!(!quiet_until(&settings, now));
     }
 }

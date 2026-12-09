@@ -16,11 +16,13 @@ export const SNAPSHOT_EVENT = "evo://snapshot";
 export const TAB_EVENT = "evo://tab";
 export const FOCUS_EVENT = "evo://focus";
 export const PAGE_EVENT = "evo://page";
+export const CHAT_EVENT = "evo://chat";
 
 export type Page = "setup" | "sources" | "on-screen" | "quiet-hours" | "devices";
 export const PAGES: readonly Page[] = ["setup", "sources", "on-screen", "quiet-hours", "devices"];
 
-export type VisualFrame = { key: string; title: string; link: string | null; pinned: boolean };
+export type VisualFormat = "HTML" | "SVG" | "CANVAS";
+export type VisualFrame = { key: string; title: string; link: string | null; pinned: boolean; format?: VisualFormat };
 
 export type Tab = "notes" | "chats" | "done";
 export const TABS: readonly Tab[] = ["notes", "chats", "done"];
@@ -47,6 +49,7 @@ export const api = {
   unpair: () => invoke<void>("unpair"),
   saveSettings: (patch: SettingsPatch) => invoke<void>("save_settings", { patch }),
   showSettings: (page: Page) => invoke<void>("show_settings", { page }),
+  showChat: (chat?: string) => invoke<void>("show_chat", { chat }),
   listSources: () => invoke<Source[]>("list_sources"),
   createSource: (name: string) => invoke<CreatedSource>("create_source", { name }),
   rotateSource: (sourceId: string, hubCode?: string) => invoke<CreatedSource>("rotate_source", { sourceId, hubCode }),
@@ -81,6 +84,10 @@ export function onPage(handler: (page: Page) => void): Promise<UnlistenFn> {
     const page = PAGES.find((p) => p === e.payload);
     if (page) handler(page);
   });
+}
+
+export function onChat(handler: (chat: string) => void): Promise<UnlistenFn> {
+  return listen<string>(CHAT_EVENT, (e) => handler(e.payload));
 }
 
 export function onFocus(handler: () => void): Promise<UnlistenFn> {

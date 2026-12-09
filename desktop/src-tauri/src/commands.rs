@@ -197,6 +197,13 @@ pub struct SettingsPatch {
     quiet_hours: Option<QuietHours>,
     my_names: Option<Vec<String>>,
     launch_at_login: Option<bool>,
+    pinned: Option<Vec<String>>,
+    #[serde(deserialize_with = "present")]
+    quiet_until: Option<Option<String>>,
+}
+
+fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(d).map(Some)
 }
 
 #[tauri::command]
@@ -217,11 +224,22 @@ pub fn save_settings(app: AppHandle, relay: Relayed<'_>, patch: SettingsPatch) {
         if let Some(launch_at_login) = patch.launch_at_login {
             s.launch_at_login = launch_at_login;
         }
+        if let Some(pinned) = patch.pinned {
+            s.pinned = pinned;
+        }
+        if let Some(quiet_until) = patch.quiet_until {
+            s.quiet_until = quiet_until;
+        }
     });
     if patch.launch_at_login.is_some() {
         shell::set_launch_at_login(&app, settings.launch_at_login);
     }
     shell::sync_tray_items(&app);
+}
+
+#[tauri::command]
+pub fn show_chat(app: AppHandle, chat: Option<String>) -> CommandResult {
+    shell::show_chat(&app, chat.as_deref()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -357,7 +375,8 @@ pub async fn open_visual(
 ) -> CommandResult {
     let note = known(&relay, &key)?;
     let link = note.note.link.filter(|l| is_web_link(l));
-    visual::open(&app, key, note.note.title, link, html).map_err(failed)
+    let format = visual::format_of(note.note.body.as_deref(), note.note.content.as_deref());
+    visual::open(&app, key, note.note.title, link, format, html).map_err(failed)
 }
 
 #[tauri::command]

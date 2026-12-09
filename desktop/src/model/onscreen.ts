@@ -32,25 +32,30 @@ export function isMuted(note: NoteView, settings: Pick<Settings, "mutedSources">
   return id !== undefined && settings.mutedSources.includes(id);
 }
 
+export function isHandPinned(note: NoteView, settings: Pick<Settings, "pinned">): boolean {
+  return settings.pinned?.includes(note.note.key) ?? false;
+}
+
 export function wantsPin(
   note: NoteView,
-  settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting">,
+  settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting" | "pinned">,
   gate: QuietGate = "all",
 ): boolean {
   if (isMuted(note, settings) || gate === "none") return false;
   if (isUrgent(note)) return true;
   if (gate === "urgent") return false;
   if (settings.presenting) return false;
-  return settings.onScreen[note.note.kind];
+  return isHandPinned(note, settings) || settings.onScreen[note.note.kind];
 }
 
 export function layout(
   notes: readonly NoteView[],
-  settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting" | "maxPinned">,
+  settings: Pick<Settings, "onScreen" | "mutedSources" | "presenting" | "maxPinned" | "pinned">,
   gate: QuietGate = "all",
 ): Layout {
   const open = notes.filter((n) => n.state === "open").sort(compareNotes);
-  const wanted = open.filter((n) => wantsPin(n, settings, gate));
+  const rank = (n: NoteView) => (isUrgent(n) ? 0 : isHandPinned(n, settings) ? 1 : 2);
+  const wanted = open.filter((n) => wantsPin(n, settings, gate)).sort((a, b) => rank(a) - rank(b));
   const max = Math.max(1, Math.floor(settings.maxPinned));
   return {
     pinned: wanted.slice(0, max),

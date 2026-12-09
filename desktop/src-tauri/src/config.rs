@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_MAX_PINNED: u8 = 3;
 pub const MAX_PINNED_LIMIT: u8 = 8;
+const MAX_HAND_PINNED: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -78,6 +79,8 @@ pub struct Settings {
     pub launch_at_login: bool,
     pub quiet_hours: QuietHours,
     pub my_names: Vec<String>,
+    pub pinned: Vec<String>,
+    pub quiet_until: Option<String>,
 }
 
 impl Default for Settings {
@@ -91,6 +94,8 @@ impl Default for Settings {
             launch_at_login: true,
             quiet_hours: QuietHours::default(),
             my_names: Vec::new(),
+            pinned: Vec::new(),
+            quiet_until: None,
         }
     }
 }
@@ -114,6 +119,18 @@ impl Settings {
             .filter(|n| !n.is_empty())
             .collect();
         self.my_names.dedup();
+        let mut seen = std::collections::HashSet::new();
+        let mut pinned: Vec<String> = std::mem::take(&mut self.pinned)
+            .into_iter()
+            .rev()
+            .filter(|k| !k.is_empty() && seen.insert(k.clone()))
+            .take(MAX_HAND_PINNED)
+            .collect();
+        pinned.reverse();
+        self.pinned = pinned;
+        self.quiet_until = self
+            .quiet_until
+            .filter(|t| chrono::DateTime::parse_from_rfc3339(t).is_ok());
         self
     }
 
@@ -263,6 +280,29 @@ mod tests {
         assert_eq!(s.quiet_hours.days, vec![1, 6]);
         assert_eq!(s.my_names, vec!["an".to_string()]);
         assert!(Settings::default().quiet_hours.allow_urgent);
+    }
+
+    #[test]
+    fn hand_pins_keep_the_newest_and_a_bad_quiet_until_is_dropped() {
+        let s = Settings {
+            pinned: (0..70)
+                .map(|i| format!("k{i}"))
+                .chain(["k3".to_string()])
+                .collect(),
+            quiet_until: Some("tomorrow".into()),
+            ..Settings::default()
+        }
+        .normalized();
+        assert_eq!(s.pinned.len(), 64);
+        assert_eq!(s.pinned.last().map(String::as_str), Some("k3"));
+        assert_eq!(s.pinned.first().map(String::as_str), Some("k7"));
+        assert_eq!(s.quiet_until, None);
+        let kept = Settings {
+            quiet_until: Some("2026-12-10T07:00:00+07:00".into()),
+            ..Settings::default()
+        }
+        .normalized();
+        assert!(kept.quiet_until.is_some());
     }
 
     #[test]
