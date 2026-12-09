@@ -36,20 +36,20 @@ jobs:
       ASC_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      DEVELOPER_ID_P12: ${{ secrets.APPLE_CERTIFICATE }}
+      DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: Signed or ad-hoc
         id: mode
         run: |
-          if [ -z "$APPLE_CERTIFICATE" ]; then
+          if [ -z "$DEVELOPER_ID_P12" ]; then
             echo "::warning::no Developer ID certificate: the dmg is signed ad-hoc and not notarized"
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
             exit 0
           fi
-          for v in APPLE_CERTIFICATE_PASSWORD ASC_API_KEY ASC_API_ISSUER APPLE_API_KEY_P8 APPLE_TEAM_ID; do
+          for v in DEVELOPER_ID_P12_PASSWORD ASC_API_KEY ASC_API_ISSUER APPLE_API_KEY_P8 APPLE_TEAM_ID; do
             if [ -z "${!v}" ]; then echo "::error::repo secret for $v is not set"; missing=1; fi
           done
           [ -z "${missing:-}" ] || exit 1
@@ -62,8 +62,8 @@ jobs:
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          printf '%s' "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$DEVELOPER_ID_P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign
           rm "$RUNNER_TEMP/certificate.p12"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
           security list-keychains -d user | xargs security list-keychains -d user -s "$keychain"
