@@ -190,7 +190,7 @@ jobs:
           merge-multiple: true
       - name: Publish the GitHub Release
         run: |
-          ls -l dist
+          ls -lR dist
           if [ "$MACOS_NOTARIZED" != "true" ]; then
             printf '%s\n' "The macOS dmg is not notarized yet: after you copy Evo Pet to Applications, right-click it and choose Open the first time (on macOS 15, open System Settings, Privacy & Security, and click Open Anyway)." > notes.md
           else
@@ -198,4 +198,4 @@ jobs:
           fi
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evo Pet $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          find dist -type f -print0 | xargs -0 gh release upload "$GITHUB_REF_NAME" --clobber
