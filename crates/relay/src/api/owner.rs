@@ -259,13 +259,37 @@ pub async fn create_cli_token(
     ))
 }
 
+const MAX_PAIRING_CODE_TTL_SECS: u64 = 30 * 24 * 60 * 60;
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct NewPairingCode {
+    #[serde(default)]
+    ttl_secs: Option<u64>,
+}
+
 pub async fn create_pairing_code(
     State(s): State<AppState>,
     caller: Caller,
+    bytes: Bytes,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     let owner = caller.owner_level()?;
+    let b: NewPairingCode = if bytes.is_empty() {
+        NewPairingCode::default()
+    } else {
+        body(&bytes)?
+    };
+    let ttl_ms = match b.ttl_secs {
+        Some(secs) if secs == 0 || secs > MAX_PAIRING_CODE_TTL_SECS => {
+            return Err(ApiError::invalid(format!(
+                "/ttl_secs: 1 to {MAX_PAIRING_CODE_TTL_SECS} seconds"
+            )));
+        }
+        Some(secs) => secs as i64 * 1000,
+        None => s.config.pairing_code_ttl.as_millis() as i64,
+    };
     let now = now_ms();
-    let expires_at = now + s.config.pairing_code_ttl.as_millis() as i64;
+    let expires_at = now + ttl_ms;
     sqlx::query("DELETE FROM pairing_codes WHERE expires_at < $1")
         .bind(now)
         .execute(&s.db)

@@ -53,6 +53,53 @@ async fn an_expired_code_is_refused() {
 }
 
 #[tokio::test]
+async fn a_pairing_code_can_live_longer() {
+    let relay = start().await;
+    let ttl = 21 * 24 * 60 * 60;
+    let (status, code) = relay
+        .post(&relay.cli, "/v1/pairing-codes", json!({ "ttl_secs": ttl }))
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{code}");
+    let expires =
+        chrono::DateTime::parse_from_rfc3339(code["expires_at"].as_str().unwrap()).unwrap();
+    let left = expires.timestamp() - chrono::Utc::now().timestamp();
+    assert!((ttl - 60..=ttl).contains(&left), "{left}");
+    let pair = json!({ "code": code["code"], "name": "Review iPhone", "platform": "ios" });
+    let (status, _) = relay.post("", "/v1/devices", pair.clone()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, _) = relay.post("", "/v1/devices", pair).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_pairing_code_lifetime_is_capped() {
+    let relay = start().await;
+    for ttl in [0, 30 * 24 * 60 * 60 + 1] {
+        let (status, _) = relay
+            .post(&relay.cli, "/v1/pairing-codes", json!({ "ttl_secs": ttl }))
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    let (status, _) = relay
+        .post(
+            &relay.cli,
+            "/v1/pairing-codes",
+            json!({ "ttl_secs": 30 * 24 * 60 * 60 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, _) = relay
+        .send(
+            reqwest::Method::POST,
+            Some(&relay.cli),
+            "/v1/pairing-codes",
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+}
+
+#[tokio::test]
 async fn a_removed_device_loses_access() {
     let relay = start().await;
     let token = relay.device("old phone").await;
