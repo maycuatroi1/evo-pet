@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { UNDO_MS, undoLeft, type Intent, type Phase, type Transient } from "../model/lifecycle.ts";
+import { stepAt } from "../model/summary.ts";
 import { noteTilt } from "../model/tilt.ts";
 import { SNOOZES, ago, dueIn } from "../model/time.ts";
 import { isUrgent, sourceName, type NoteKind, type NoteView, type Queued, type StepStatus } from "../model/types.ts";
@@ -156,6 +157,7 @@ const STEP_GLYPH: Partial<Record<StepStatus, string>> = {
 function Steps({ view }: { view: NoteView }) {
   const steps = view.note.steps ?? [];
   const finished = steps.filter((s) => s.status === "done" || s.status === "skipped").length;
+  const at = stepAt(view);
   return (
     <div className="steps">
       <div className="steps-progress">
@@ -163,10 +165,10 @@ function Steps({ view }: { view: NoteView }) {
           <span style={{ width: `${steps.length ? (finished / steps.length) * 100 : 0}%` }} />
         </span>
         <span className="steps-count">
-          {finished} of {steps.length}
+          {at.index} of {at.total}
         </span>
       </div>
-      <ol className="steps-list" aria-label={`${finished} of ${steps.length} steps`}>
+      <ol className="steps-list" aria-label={`step ${at.index} of ${at.total}`}>
         {steps.map((s) => {
           const status = s.status ?? "pending";
           const glyph = STEP_GLYPH[status];

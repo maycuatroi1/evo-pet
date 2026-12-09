@@ -82,3 +82,17 @@ export function insertMention(draft: string, cursor: number, name: string): { te
   const before = draft.slice(0, cursor).replace(/@[\w.-]*$/, `@${name} `);
   return { text: before + draft.slice(cursor), cursor: before.length };
 }
+
+export type Question = { lead: string; title: string; choices: string[] };
+
+export function splitQuestion(text: string): Question | undefined {
+  const lines = text.split("\n");
+  const choices: string[] = [];
+  while (lines.length > 0 && CHOICES_LINE.test(lines[lines.length - 1]!)) {
+    choices.unshift(...[...lines.pop()!.matchAll(CHOICE)].map((m) => m[1]!.trim()));
+  }
+  if (choices.length === 0) return undefined;
+  while (lines.length > 0 && !lines[lines.length - 1]!.trim()) lines.pop();
+  const title = lines.pop()?.trim() ?? "";
+  return { lead: lines.join("\n").trim(), title, choices };
+}

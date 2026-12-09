@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { api, errorText, onTab, type Tab, TABS } from "../bridge.ts";
 import { phaseOf, settlingNotes } from "../model/lifecycle.ts";
-import { layout } from "../model/onscreen.ts";
-import { defaultQuietHours } from "../model/quiet.ts";
+import { isHandPinned, layout } from "../model/onscreen.ts";
+import { defaultQuietHours, quietGate } from "../model/quiet.ts";
+import { headline, nextClock, quietUntilActive, stepAt } from "../model/summary.ts";
 import { ago } from "../model/time.ts";
-import type { Connection, NoteView, Settings, Snapshot } from "../model/types.ts";
-import { Chats } from "./Chat.tsx";
-import { CloseIcon, GearIcon, UndoIcon } from "./icons.tsx";
+import { isUrgent, type Connection, type NoteView, type Settings, type Snapshot } from "../model/types.ts";
+import { ChatRows, waitingChats } from "./Chat.tsx";
+import { GearIcon, UndoIcon } from "./icons.tsx";
 import { KIND_LABEL, NoteCard, type NoteHandlers } from "./NoteCard.tsx";
 import { Pairing } from "./Pairing.tsx";
 import { Pip } from "./Pip.tsx";
 import { expandVisual } from "./visual.ts";
 import { lampNotes, pipMood, trayLamp, useNoteKeys } from "./hooks.ts";
 import { useEvo, type Evo } from "./useEvo.ts";
+import "./tray.css";
 
 const FALLBACK: Settings = {
   relayUrl: null,
@@ -25,6 +27,7 @@ const FALLBACK: Settings = {
   myNames: [],
 };
 
+const SNOOZE_MINUTES = 30;
 const TAB_LABEL: Record<Tab, string> = { notes: "Notes", chats: "Chats", done: "Done" };
 const CONNECTION_LABEL: Record<Connection, string> = {
   unpaired: "Not paired",
@@ -37,14 +40,67 @@ function Empty({ text }: { text: string }) {
   return <p className="empty">{text}</p>;
 }
 
-function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open: NoteView[] }) {
+function rowMeta(n: NoteView, now: number): string {
+  const source = n.source?.name;
+  if (n.note.kind === "step" && n.note.steps?.length) {
+    const at = stepAt(n);
+    return [`Step ${at.index} of ${at.total}`, source].filter(Boolean).join(", ");
+  }
+  return [isUrgent(n) ? "Urgent" : KIND_LABEL[n.note.kind], source, ago(n.updated_at, now)].filter(Boolean).join(", ");
+}
+
+function swatchOf(n: NoteView): string {
+  return isUrgent(n) ? "urgent" : n.note.kind;
+}
+
+function clockLabel(hhmm: string): string {
+  return hhmm.replace(/^0(\d)/, "$1");
+}
+
+type RowProps = {
+  view: NoteView;
+  now: number;
+  selected: boolean;
+  expanded: boolean;
+  onScreen: boolean;
+  handPinned: boolean;
+  toggle(): void;
+  pin(on: boolean): void;
+};
+
+function NoteRow({ view, now, selected, expanded, onScreen, handPinned, toggle, pin }: RowProps) {
+  const n = view.note;
+  return (
+    <div className={`tray-row${isUrgent(view) ? " tray-row-urgent" : ""}${selected ? " tray-row-selected" : ""}`} data-key={n.key}>
+      <button type="button" className="tray-row-main" aria-expanded={expanded} onClick={toggle}>
+        <span className={`tray-swatch tray-swatch-${swatchOf(view)}`} aria-hidden="true" />
+        <span className="tray-row-text">
+          <span className="tray-row-title">{n.title}</span>
+          <span className="tray-row-meta">{rowMeta(view, now)}</span>
+        </span>
+      </button>
+      {handPinned ? (
+        <button type="button" className="tray-row-end tray-row-pin" aria-label={`Unpin ${n.title}`} onClick={() => pin(false)}>
+          {onScreen ? "On screen" : "Pinned"}
+        </button>
+      ) : onScreen ? (
+        <span className="tray-row-end">On screen</span>
+      ) : (
+        <button type="button" className="tray-row-end tray-row-pin" aria-label={`Pin ${n.title}`} onClick={() => pin(true)}>
+          Pin
+        </button>
+      )}
+    </div>
+  );
+}
+
+function NotesTab({ evo, snapshot, open, onScreen }: { evo: Evo; snapshot: Snapshot; open: NoteView[]; onScreen: Set<string> }) {
   const { life, now } = evo;
   const [selected, setSelected] = useState(0);
+  const [expanded, setExpanded] = useState<string>();
   const [replyFor, setReplyFor] = useState<{ key: string; n: number }>();
-  const shown = useMemo(() => {
-    const settling = settlingNotes(life, open);
-    return [...open, ...settling];
-  }, [life, open]);
+  const shown = useMemo(() => [...open, ...settlingNotes(life, open)], [life, open]);
+  const pinned = snapshot.settings.pinned ?? [];
 
   useNoteKeys(
     {
@@ -53,7 +109,10 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
       select: setSelected,
       choose: evo.choose,
       undoLatest: evo.undoLatest,
-      reply: (key) => setReplyFor((r) => ({ key, n: (r?.n ?? 0) + 1 })),
+      reply: (key) => {
+        setExpanded(key);
+        setReplyFor((r) => ({ key, n: (r?.n ?? 0) + 1 }));
+      },
       release: () => void api.hidePanel(),
       isOpen: (key) => phaseOf(key, life, snapshot).kind === "open",
     },
@@ -72,21 +131,47 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
     expand: () => evo.run(() => expandVisual(n)),
   });
 
+  const pin = (key: string, on: boolean) =>
+    evo.run(() => api.saveSettings({ pinned: on ? [...pinned.filter((k) => k !== key), key] : pinned.filter((k) => k !== key) }));
+
   if (shown.length === 0) return <Empty text="All clear" />;
   return (
-    <div className="list">
-      {shown.map((n, i) => (
-        <NoteCard
-          key={n.note.key}
-          view={n}
-          phase={phaseOf(n.note.key, life, snapshot)}
-          now={now}
-          selected={i === selected}
-          flat
-          replySignal={replyFor?.key === n.note.key ? replyFor.n : undefined}
-          handlers={handlersFor(n)}
-        />
-      ))}
+    <div className="tray-list">
+      {shown.map((n, i) => {
+        const key = n.note.key;
+        const phase = phaseOf(key, life, snapshot);
+        const card = (
+          <NoteCard
+            key={`${key}-card`}
+            view={n}
+            phase={phase}
+            now={now}
+            selected={i === selected}
+            flat
+            replySignal={replyFor?.key === key ? replyFor.n : undefined}
+            handlers={handlersFor(n)}
+          />
+        );
+        if (phase.kind !== "open") return card;
+        return (
+          <div key={key} className="tray-item">
+            <NoteRow
+              view={n}
+              now={now}
+              selected={i === selected}
+              expanded={expanded === key}
+              onScreen={onScreen.has(key)}
+              handPinned={isHandPinned(n, snapshot.settings)}
+              toggle={() => {
+                setSelected(i);
+                setExpanded((e) => (e === key ? undefined : key));
+              }}
+              pin={(on) => pin(key, on)}
+            />
+            {expanded === key && card}
+          </div>
+        );
+      })}
       {snapshot.settings.mutedSources.length > 0 && <MutedSources snapshot={snapshot} evo={evo} />}
     </div>
   );
@@ -95,18 +180,16 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
 function MutedSources({ snapshot, evo }: { snapshot: Snapshot; evo: Evo }) {
   const names = new Map(snapshot.notes.flatMap((n) => (n.source ? [[n.source.id, n.source.name] as const] : [])));
   return (
-    <section className="muted" aria-label="Muted">
-      <h2 className="section-title">Muted</h2>
-      <ul className="rows">
-        {snapshot.settings.mutedSources.map((id) => (
-          <li key={id} className="row">
-            <span className="row-title">{names.get(id) ?? id}</span>
-            <button type="button" className="button button-quiet button-small" onClick={() => evo.run(() => api.muteSource(id, false))}>
-              Unmute
-            </button>
-          </li>
-        ))}
-      </ul>
+    <section className="tray-muted" aria-label="Muted">
+      <h2 className="tray-section">Muted</h2>
+      {snapshot.settings.mutedSources.map((id) => (
+        <div key={id} className="tray-row tray-row-flat">
+          <span className="tray-row-title">{names.get(id) ?? id}</span>
+          <button type="button" className="pill" onClick={() => evo.run(() => api.muteSource(id, false))}>
+            Unmute
+          </button>
+        </div>
+      ))}
     </section>
   );
 }
@@ -137,33 +220,57 @@ function DoneTab({ evo, snapshot }: { evo: Evo; snapshot: Snapshot }) {
   const finished = notes.filter((n) => n.state !== "open").sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   if (finished.length === 0) return <Empty text="Nothing done yet" />;
   return (
-    <ul className="rows">
+    <div className="tray-list">
       {finished.map((n) => (
-        <li key={n.note.key} className="row">
-          <span className={`kind-dot kind-dot-${n.note.kind}`} aria-hidden="true" />
-          <span className="row-main">
-            <span className="row-title">{n.note.title}</span>
-            <span className="row-sub">
-              {KIND_LABEL[n.note.kind]}
-              {n.source ? `, ${n.source.name}` : ""}
-              {`, ${n.state === "closed" ? "closed" : n.state}`}
+        <div key={n.note.key} className="tray-row tray-row-done">
+          <span className={`tray-swatch tray-swatch-${n.note.kind}`} aria-hidden="true" />
+          <span className="tray-row-text">
+            <span className="tray-row-title">{n.note.title}</span>
+            <span className="tray-row-meta">
+              {[KIND_LABEL[n.note.kind], n.source?.name, n.state === "closed" ? "closed" : n.state, ago(n.updated_at, evo.now)]
+                .filter(Boolean)
+                .join(", ")}
             </span>
           </span>
-          <time className="row-time" dateTime={n.updated_at}>
-            {ago(n.updated_at, evo.now)}
-          </time>
           <button
             type="button"
-            className="button button-quiet button-small"
+            className="tray-row-end tray-row-pin"
             disabled={reopening.has(n.note.key) || n.state === "closed"}
             onClick={() => evo.run(() => api.reopen(n.note.key))}
           >
             <UndoIcon size={12} />
             <span>{reopening.has(n.note.key) ? "Reopening" : "Reopen"}</span>
           </button>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+function Footer({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open: NoteView[] }) {
+  const { quietHours, quietUntil } = snapshot.settings;
+  const quiet = quietUntilActive(quietUntil, evo.now);
+  const snoozeAll = () => evo.run(() => Promise.all(open.map((n) => api.snooze(n.note.key, SNOOZE_MINUTES))));
+  const quietUntilEnd = () =>
+    evo.run(async () => {
+      const until = nextClock(quietHours.end, new Date());
+      if (until) await api.saveSettings({ quietUntil: until.toISOString() });
+    });
+  return (
+    <footer className="tray-foot">
+      <button type="button" className="tray-foot-button" disabled={open.length === 0} onClick={snoozeAll}>
+        Snooze all {SNOOZE_MINUTES}m
+      </button>
+      {quiet ? (
+        <button type="button" className="tray-foot-button tray-foot-ink" onClick={() => evo.run(() => api.saveSettings({ quietUntil: null }))}>
+          Quiet off
+        </button>
+      ) : (
+        <button type="button" className="tray-foot-button tray-foot-ink" onClick={quietUntilEnd}>
+          Quiet until {clockLabel(quietHours.end)}
+        </button>
+      )}
+    </footer>
   );
 }
 
@@ -178,7 +285,9 @@ export function Panel() {
     return () => void unlisten.then((f) => f());
   }, []);
 
-  const open = useMemo(() => layout(snapshot?.notes ?? [], snapshot?.settings ?? FALLBACK).tray, [snapshot]);
+  const plan = useMemo(() => layout(snapshot?.notes ?? [], snapshot?.settings ?? FALLBACK, quietGate(snapshot)), [snapshot]);
+  const open = plan.tray;
+  const onScreen = useMemo(() => new Set(plan.pinned.map((n) => n.note.key)), [plan]);
   const mood = pipMood(snapshot, life, open, now);
   const lamp = snapshot ? trayLamp(mood, open) : null;
 
@@ -198,27 +307,31 @@ export function Panel() {
     [tab],
   );
 
-  if (!snapshot) return <div className="panel" />;
+  if (!snapshot) return <div className="panel tray" />;
   const connection = snapshot.connection;
   const queued = snapshot.outbox.length;
+  const head = headline(open);
+  const waiting = waitingChats(snapshot.chats).length;
+  const sub = [
+    connection !== "online" ? CONNECTION_LABEL[connection] : "",
+    queued > 0 ? `${queued} queued` : "",
+    head.detail,
+    waiting > 0 ? `${waiting} new in chats` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const counts: Record<Tab, number | undefined> = { notes: open.length, chats: snapshot.chats.length, done: undefined };
 
   return (
-    <div className="panel">
-      <header className="panel-head">
-        <Pip mood={mood} notes={lampNotes(open)} size={32} />
-        <div className="panel-heading">
-          <h1 className="panel-title">evo-pet</h1>
-          <span className={`connection connection-${connection}`}>
-            <span className="connection-dot" aria-hidden="true" />
-            {CONNECTION_LABEL[connection]}
-            {queued > 0 && `, ${queued} queued`}
-          </span>
+    <div className="panel tray">
+      <header className="tray-head">
+        <Pip mood={mood} notes={lampNotes(open)} size={52} />
+        <div className="tray-heading">
+          <h1 className="tray-title">{snapshot.paired ? head.text : "evo-pet"}</h1>
+          <p className={`tray-sub connection-${connection}`}>{sub || CONNECTION_LABEL[connection]}</p>
         </div>
-        <button type="button" className="icon-button" aria-label="Settings" onClick={() => evo.run(() => api.showSettings("setup"))}>
-          <GearIcon />
-        </button>
-        <button type="button" className="icon-button" aria-label="Close" onClick={() => evo.run(api.hidePanel)}>
-          <CloseIcon />
+        <button type="button" className="tray-gear" aria-label="Settings" onClick={() => evo.run(() => api.showSettings("setup"))}>
+          <GearIcon size={22} />
         </button>
       </header>
 
@@ -226,29 +339,30 @@ export function Panel() {
         <Pairing relayUrl={snapshot.settings.relayUrl} />
       ) : (
         <>
-          <div className="tabs" role="tablist" aria-label="Views" ref={tabs} onKeyDown={onTabKey}>
+          <div className="tray-tabs" role="tablist" aria-label="Views" ref={tabs} onKeyDown={onTabKey}>
             {TABS.map((t) => (
               <button
                 key={t}
                 id={`tab-${t}`}
                 type="button"
                 role="tab"
-                className="tab"
+                className="tray-tab"
                 aria-selected={tab === t}
                 aria-controls={`tabpanel-${t}`}
                 tabIndex={tab === t ? 0 : -1}
                 onClick={() => setTab(t)}
               >
                 {TAB_LABEL[t]}
-                {t === "notes" && open.length > 0 && <span className="tab-count">{open.length}</span>}
+                {counts[t] ? ` ${counts[t]}` : ""}
               </button>
             ))}
           </div>
-          <main className="panel-body" role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === "notes" && <NotesTab evo={evo} snapshot={snapshot} open={open} />}
-            {tab === "chats" && <Chats evo={evo} snapshot={snapshot} />}
+          <main className="tray-body" role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {tab === "notes" && <NotesTab evo={evo} snapshot={snapshot} open={open} onScreen={onScreen} />}
+            {tab === "chats" && <ChatRows evo={evo} snapshot={snapshot} onOpen={(id) => evo.run(() => api.showChat(id))} />}
             {tab === "done" && <DoneTab evo={evo} snapshot={snapshot} />}
           </main>
+          <Footer evo={evo} snapshot={snapshot} open={open} />
         </>
       )}
       {evo.error && (

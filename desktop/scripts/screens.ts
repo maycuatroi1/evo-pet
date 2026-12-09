@@ -29,7 +29,7 @@ function chromiumPath(): string {
 
 const mock = (s: Scenario) => `<script>
 (() => {
-  const scenario = ${JSON.stringify(s)};
+  const scenario = ${JSON.stringify(s).replaceAll("<", "\\u003c")};
   const callbacks = new Map();
   const listeners = {};
   let next = 1;
@@ -95,9 +95,9 @@ figure{margin:0;text-align:center}.crop{width:120px;height:120px;overflow:hidden
 function visualPage(s: Scenario): string {
   const note = s.snapshot.notes.find((n: NoteView) => n.note.kind === "visual");
   const doc = note ? visualDocument(note.note) : "";
-  return `<!doctype html><html><body style="margin:0;display:flex;flex-direction:column;height:100vh">
-<iframe src="/index.html?s=${encodeURIComponent(s.file)}" style="border:0;height:44px;flex:none"></iframe>
-<iframe sandbox="allow-scripts" srcdoc="${doc.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" style="border:0;flex:1"></iframe>
+  return `<!doctype html><html><body style="margin:0;display:flex;flex-direction:column;height:100vh;background:#fffbf0">
+<iframe src="/index.html?s=${encodeURIComponent(s.file)}" style="border:0;height:62px;flex:none"></iframe>
+<iframe sandbox="allow-scripts" srcdoc="${doc.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}" style="border:0;flex:1;margin:14px"></iframe>
 </body></html>`;
 }
 

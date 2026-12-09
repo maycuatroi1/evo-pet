@@ -8,11 +8,13 @@ import { NoteCard, type NoteHandlers } from "./NoteCard.tsx";
 import { Pip } from "./Pip.tsx";
 import { expandVisual } from "./visual.ts";
 import { quietGate } from "../model/quiet.ts";
+import { bubbleText } from "../model/summary.ts";
 import { PresentBar } from "./PresentBar.tsx";
 import { lampNotes, pipMood, useHitRegions, useNoteKeys } from "./hooks.ts";
 import { useEvo } from "./useEvo.ts";
+import "./overlay.css";
 
-const PIP_SIZE = 72;
+const PIP_SIZE = 170;
 const PIP_SIZE_PRESENTING = 44;
 
 function inShownOrder(items: NoteView[], shown: readonly string[]): NoteView[] {
@@ -24,6 +26,16 @@ function inShownOrder(items: NoteView[], shown: readonly string[]): NoteView[] {
       return a.i - b.i;
     })
     .map((x) => x.n);
+}
+
+type Column = "narrow" | "wide" | "steps";
+const COLUMNS: readonly Column[] = ["narrow", "wide", "steps"];
+
+function columnOf(view: NoteView): Column {
+  const n = view.note;
+  if (n.kind === "step") return "steps";
+  if (n.options?.length || n.kind === "decide" || n.kind === "visual") return "wide";
+  return "narrow";
 }
 
 export function Overlay() {
@@ -106,6 +118,42 @@ export function Overlay() {
   const phaseFor = (n: NoteView) => phaseOf(n.note.key, life, snapshot ?? { outbox: [], connection: "offline" });
   const offline = snapshot?.connection === "offline";
 
+  const card = (n: NoteView, i: number) => (
+    <NoteCard
+      key={n.note.key}
+      view={n}
+      phase={phaseFor(n)}
+      now={now}
+      selected={focused && i === selected}
+      replySignal={replyFor?.key === n.note.key ? replyFor.n : undefined}
+      flyTarget={flyTarget}
+      handlers={handlersFor(n)}
+    />
+  );
+  const showTray = () => evo.run(() => api.showPanel("notes"));
+  const status = (
+    <>
+      {evo.error && (
+        <div className="toast" role="alert" data-hit>
+          {evo.error}
+        </div>
+      )}
+      {offline && (
+        <span className="chip chip-muted pip-chip" data-hit title="Offline">
+          <CloudOffIcon size={12} />
+          Offline
+        </span>
+      )}
+    </>
+  );
+  const pipButton = (
+    <button type="button" className="pip-button" data-hit aria-label={`Pip, ${open.length} open notes`} onClick={showTray}>
+      <Pip ref={pip} mood={mood} notes={lampNotes(open)} size={presenting ? PIP_SIZE_PRESENTING : PIP_SIZE} />
+    </button>
+  );
+  const indexed = items.map((n, i) => ({ n, i }));
+  const bubble = bubbleText(open);
+
   return (
     <div
       ref={root}
@@ -114,63 +162,53 @@ export function Overlay() {
         if (focused && e.target === e.currentTarget) release();
       }}
     >
-      <div className="overlay-dock">
-        {presenting ? (
+      {presenting ? (
+        <div className="overlay-dock">
           <div className="present-stack">
             {items.map((n) => (
               <PresentBar key={n.note.key} view={n} phase={phaseFor(n)} handlers={handlersFor(n)} />
             ))}
           </div>
-        ) : (
-          <section className="note-stack" aria-label="Pinned notes">
-            {items.map((n, i) => (
-              <NoteCard
-                key={n.note.key}
-                view={n}
-                phase={phaseFor(n)}
-                now={now}
-                selected={focused && i === selected}
-                replySignal={replyFor?.key === n.note.key ? replyFor.n : undefined}
-                flyTarget={flyTarget}
-                handlers={handlersFor(n)}
-              />
-            ))}
+          <div className="pip-row">
+            {status}
+            {pipButton}
+          </div>
+        </div>
+      ) : (
+        <>
+          <section className="note-field" aria-label="Pinned notes">
+            {COLUMNS.map((c) => {
+              const notes = indexed.filter(({ n }) => columnOf(n) === c);
+              return (
+                notes.length > 0 && (
+                  <div key={c} className={`note-col note-col-${c}`}>
+                    {notes.map(({ n, i }) => card(n, i))}
+                  </div>
+                )
+              );
+            })}
           </section>
-        )}
-        <div className="pip-row">
-          {evo.error && (
-            <div className="toast" role="alert" data-hit>
-              {evo.error}
-            </div>
-          )}
-          {offline && (
-            <span className="chip chip-muted pip-chip" data-hit title="Offline">
-              <CloudOffIcon size={12} />
-              Offline
-            </span>
-          )}
-          {plan.overflow.length > 0 && !presenting && (
-            <button
-              type="button"
-              className="more-pill"
-              data-hit
-              aria-label={`${plan.overflow.length} more notes`}
-              onClick={() => evo.run(() => api.showPanel("notes"))}
-            >
+          {plan.overflow.length > 0 && (
+            <button type="button" className="edge-tab" data-hit aria-label={`${plan.overflow.length} more notes`} onClick={showTray}>
               +{plan.overflow.length}
             </button>
           )}
-          <button
-            type="button"
-            className="pip-button"
-            data-hit
-            aria-label={`Pip, ${open.length} open notes`}
-            onClick={() => evo.run(() => api.showPanel("notes"))}
-          >
-            <Pip ref={pip} mood={mood} notes={lampNotes(open)} size={presenting ? PIP_SIZE_PRESENTING : PIP_SIZE} />
-          </button>
-        </div>
-      </div>
+          <div className="pip-corner">
+            <div className="pip-side">
+              {status}
+              {bubble && (
+                <div className="pip-bubble" data-hit>
+                  <p className="pip-bubble-text">{bubble}</p>
+                  <button type="button" className="pip-bubble-link" onClick={showTray}>
+                    Open tray
+                  </button>
+                </div>
+              )}
+            </div>
+            {pipButton}
+          </div>
+        </>
+      )}
     </div>
   );
 }
