@@ -122,3 +122,20 @@ test("the first snapshot raises no notices", () => {
   assert.deepEqual(life.transients, {});
   assert.deepEqual(life.seenRejections, [3]);
 });
+
+test("a sent notice keeps the label of the choice", () => {
+  const before = [note("k", "decide")];
+  let life = reduceLife(primed(before), { type: "choose", key: "k", intent: yes, now: 0 });
+  life = reduceLife(life, { type: "commit", key: "k" });
+  const after = [note("k", "decide", { state: "answered" })];
+  life = step(life, before, snapshot(after, { answeredHere: ["k"] }), 6000);
+  assert.equal(life.transients.k?.label, "Yes");
+});
+
+test("dismiss clears a settled notice before it times out", () => {
+  const before = [note("k", "decide")];
+  let life = step(primed(before), before, snapshot([note("k", "decide", { state: "answered" })]), 10);
+  assert.equal(life.transients.k?.kind, "elsewhere");
+  life = reduceLife(life, { type: "dismiss", key: "k" });
+  assert.equal(life.transients.k, undefined);
+});

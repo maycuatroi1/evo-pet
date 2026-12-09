@@ -1,18 +1,30 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { colors, fontSize, motion, radius, space } from "@evo-pet/tokens";
+import { border, colors, fontSize, fonts, motion, radius, shadow, space } from "@evo-pet/tokens";
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Overlay } from "./ui/Overlay.tsx";
 import { Panel } from "./ui/Panel.tsx";
 import { Settings } from "./ui/Settings.tsx";
 import { VisualBar } from "./ui/VisualBar.tsx";
+import "@fontsource/baloo-2/600.css";
+import "@fontsource/baloo-2/700.css";
+import "@fontsource/nunito/400.css";
+import "@fontsource/nunito/600.css";
+import "@fontsource/nunito/700.css";
+import "@fontsource/nunito/800.css";
+import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 
 function applyTokens(root: HTMLElement) {
   const set = (name: string, value: string) => root.style.setProperty(name, value);
   set("--paper", colors.paper);
   set("--ink", colors.ink);
+  set("--ink-soft", colors.inkSoft);
   set("--ink-muted", colors.inkMuted);
+  set("--ink-faint", colors.inkFaint);
+  set("--settled", colors.settled);
+  set("--decide-soft", colors.decideSoft);
+  set("--desk", colors.desk);
   set("--line", colors.line);
   set("--accent", colors.accent);
   set("--urgent", colors.urgent);
@@ -20,6 +32,11 @@ function applyTokens(root: HTMLElement) {
   set("--calm", colors.calm);
   set("--idle", colors.idle);
   for (const [kind, color] of Object.entries(colors.note)) set(`--note-${kind}`, color);
+  for (const [kind, color] of Object.entries(colors.noteInk)) set(`--note-ink-${kind}`, color);
+  for (const [kind, color] of Object.entries(colors.noteMeta)) set(`--note-meta-${kind}`, color);
+  for (const [name, family] of Object.entries(fonts)) set(`--font-family-${name}`, family);
+  for (const [name, px] of Object.entries(shadow)) set(`--shadow-${name}-offset`, `${px}px`);
+  set("--border-width", `${border.width}px`);
   for (const [name, px] of Object.entries(space)) set(`--space-${name}`, `${px}px`);
   for (const [name, px] of Object.entries(radius)) set(`--radius-${name}`, `${px}px`);
   for (const [name, px] of Object.entries(fontSize)) set(`--font-${name}`, `${px}px`);

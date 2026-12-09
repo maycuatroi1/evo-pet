@@ -12,6 +12,7 @@ export type Evo = {
   error: string | undefined;
   choose(key: string, intent: Intent): void;
   undo(key: string): void;
+  dismiss(key: string): void;
   undoLatest(): boolean;
   run(task: () => Promise<unknown>): void;
 };
@@ -80,6 +81,7 @@ export function useEvo(): Evo {
   }, []);
 
   const undo = useCallback((key: string) => dispatch({ type: "undo", key }), []);
+  const dismiss = useCallback((key: string) => dispatch({ type: "dismiss", key }), []);
 
   const undoLatest = useCallback(() => {
     const latest = Object.values(life.pending).sort((a, b) => b.startedAt - a.startedAt)[0];
@@ -90,5 +92,5 @@ export function useEvo(): Evo {
 
   const run = useCallback((task: () => Promise<unknown>) => void task().catch(report), [report]);
 
-  return { snapshot, life, now, error, choose, undo, undoLatest, run };
+  return { snapshot, life, now, error, choose, undo, dismiss, undoLatest, run };
 }

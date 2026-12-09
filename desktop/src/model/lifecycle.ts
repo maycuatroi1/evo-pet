@@ -15,7 +15,7 @@ export type Pending = { key: string; intent: Intent; startedAt: number };
 
 export type TransientKind = "sent" | "elsewhere" | "closed" | "failed";
 
-export type Transient = { key: string; kind: TransientKind; note: NoteView; until: number; text?: string };
+export type Transient = { key: string; kind: TransientKind; note: NoteView; until: number; text?: string; label?: string };
 
 export type Life = {
   pending: Record<string, Pending>;
@@ -39,6 +39,7 @@ export type LifeAction =
   | { type: "choose"; key: string; intent: Intent; now: number }
   | { type: "undo"; key: string }
   | { type: "commit"; key: string }
+  | { type: "dismiss"; key: string }
   | { type: "snapshot"; prev: readonly NoteView[]; next: Snapshot; now: number }
   | { type: "tick"; now: number };
 
@@ -105,8 +106,10 @@ export function reduceLife(life: Life, action: LifeAction): Life {
           const key = before.note.key;
           const after = byKey.get(key);
           const ours = key in mine || (here.has(key) && after?.state === "answered");
-          const notice = settle(before, after, ours, now);
-          if (!notice) continue;
+          const settled = settle(before, after, ours, now);
+          if (!settled) continue;
+          const label = mine[key]?.label;
+          const notice = settled.kind === "sent" && label ? { ...settled, label } : settled;
           transients = { ...transients, [key]: notice };
           mine = without(mine, key);
           pending = without(pending, key);
@@ -131,6 +134,10 @@ export function reduceLife(life: Life, action: LifeAction): Life {
         primed: true,
         seenRejections: next.rejections.map((r) => r.id),
       };
+    }
+    case "dismiss": {
+      const transients = without(life.transients, action.key);
+      return transients === life.transients ? life : { ...life, transients };
     }
     case "tick": {
       let transients = life.transients;

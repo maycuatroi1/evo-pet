@@ -94,6 +94,7 @@ export function Overlay() {
   const handlersFor = (n: NoteView): NoteHandlers => ({
     choose: (intent) => evo.choose(n.note.key, intent),
     undo: () => evo.undo(n.note.key),
+    dismiss: () => evo.dismiss(n.note.key),
     openLink: () => evo.run(() => api.openLink(n.note.key)),
     mute: () => {
       const id = n.source?.id;

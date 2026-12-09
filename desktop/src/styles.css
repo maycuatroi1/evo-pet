@@ -1,40 +1,22 @@
 :root {
   --surface: #ffffff;
-  --surface-sunk: #f6f4ee;
+  --surface-sunk: var(--paper);
   --text: var(--ink);
   --text-muted: var(--ink-muted);
   --border: var(--line);
   --note-ink: var(--ink);
-  --note-ink-muted: color-mix(in srgb, var(--ink) 72%, transparent);
+  --note-ink-muted: var(--ink-muted);
   --note-line: color-mix(in srgb, var(--ink) 14%, transparent);
   --focus: var(--accent);
-  --shadow-note: 0 1px 2px rgb(15 18 25 / 0.12), 0 8px 24px rgb(15 18 25 / 0.16);
+  --shadow-note: var(--shadow-note-offset) var(--shadow-note-offset) 0 var(--ink);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Ubuntu,
-    Cantarell,
-    "Noto Sans",
-    sans-serif;
+  font-family: var(--font-family-body);
   font-size: var(--font-body);
   line-height: 1.45;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #1b1e26;
-    --surface-sunk: #14161c;
-    --text: #eceef3;
-    --text-muted: #a3a9b6;
-    --border: #2c303b;
-    --focus: #8aa6ff;
-  }
 }
 
 *,
@@ -112,6 +94,7 @@ button:disabled {
   max-height: calc(100% - 2 * var(--space-xl));
 }
 
+/* the padding holds the hard shadow, tilt and focus ring, which the scroll box would clip */
 .note-stack,
 .present-stack {
   display: flex;
@@ -197,16 +180,20 @@ button:disabled {
 }
 
 .note {
+  --chip-bg: var(--ink);
+  --chip-fg: var(--note-decide);
+  --note-shadow: var(--ink);
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: 10px;
+  padding: 16px 18px;
   border-radius: var(--radius-note);
   background: var(--note-fyi);
-  color: var(--note-ink);
-  border: 1px solid var(--note-line);
-  box-shadow: var(--shadow-note);
+  color: var(--ink);
+  border: var(--border-width) solid var(--ink);
+  box-shadow: var(--shadow-note-offset) var(--shadow-note-offset) 0 var(--note-shadow);
+  rotate: var(--tilt, 0deg);
   outline: none;
   animation: rise var(--motion-normal) var(--ease-out);
   transition:
@@ -217,43 +204,63 @@ button:disabled {
 
 .note-decide {
   background: var(--note-decide);
+  --chip-fg: var(--note-decide);
+  --note-text: var(--note-ink-decide);
+  --note-muted: var(--note-meta-decide);
 }
 .note-do {
   background: var(--note-do);
+  --chip-fg: var(--note-do);
+  --note-text: var(--note-ink-do);
+  --note-muted: var(--note-meta-do);
 }
 .note-fyi {
   background: var(--note-fyi);
+  --chip-fg: var(--note-fyi);
+  --note-text: var(--note-ink-fyi);
+  --note-muted: var(--note-meta-fyi);
 }
 .note-step {
   background: var(--note-step);
+  --chip-fg: var(--note-step);
+  --note-text: var(--note-ink-step);
+  --note-muted: var(--note-meta-step);
 }
 .note-visual {
   background: var(--note-visual);
+  --note-text: var(--note-ink-visual);
+  --note-muted: var(--note-meta-visual);
 }
 
 .note-urgent {
-  border-color: var(--urgent);
-  box-shadow:
-    inset 3px 0 0 var(--urgent),
-    var(--shadow-note);
+  background: var(--surface);
+  --chip-bg: var(--urgent);
+  --chip-fg: var(--ink);
+  --note-shadow: var(--urgent);
 }
 
 .note-selected,
 .note:focus-visible {
   box-shadow:
-    0 0 0 2px var(--focus),
-    var(--shadow-note);
-}
-
-.note-urgent.note-selected {
-  box-shadow:
-    inset 3px 0 0 var(--urgent),
-    0 0 0 2px var(--focus),
-    var(--shadow-note);
+    var(--shadow-note-offset) var(--shadow-note-offset) 0 var(--note-shadow),
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--focus);
 }
 
 .note-settled {
-  opacity: 0.86;
+  background: var(--settled);
+  box-shadow: none;
+}
+
+.note-settled .note-title {
+  color: var(--ink-faint);
+}
+
+.note-sent {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .note-flying {
@@ -261,36 +268,52 @@ button:disabled {
   pointer-events: none;
 }
 
+.note-flat {
+  rotate: none;
+}
+
 .note-head {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: 28px;
+  gap: var(--space-sm);
+  min-height: 22px;
 }
 
-.kind-tag {
+.type-chip {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--chip-bg);
+  color: var(--chip-fg);
   font-size: var(--font-caption);
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.2;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--note-ink-muted);
+  white-space: nowrap;
+}
+
+.note-visual:not(.note-urgent) .type-chip {
+  padding: 1px 8px;
+  border: var(--border-width) solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .note-meta {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  margin-left: auto;
   min-width: 0;
   font-size: var(--font-caption);
-  color: var(--note-ink-muted);
+  font-weight: 700;
+  color: var(--note-muted, var(--ink-muted));
   white-space: nowrap;
 }
 
 .note-source {
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 120px;
+  max-width: 140px;
 }
 
 .note-source + time,
@@ -305,32 +328,240 @@ button:disabled {
 
 .note-late {
   color: var(--urgent);
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .note-title {
   margin: 0;
+  font-family: var(--font-family-title);
   font-size: var(--font-title);
-  font-weight: 650;
-  line-height: 1.3;
+  font-weight: 700;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+.note-decide .note-title {
+  font-size: var(--font-heading);
+}
+
+.note-settled .note-title,
+.note:not(:has(.note-head)) .note-title {
+  font-size: 17px;
 }
 
 .note-body {
   margin: 0;
+  font-size: var(--font-body);
+  line-height: 1.45;
+  color: var(--note-text, var(--ink-soft));
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.actions {
+.options {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-button);
+  background: var(--decide-soft);
+  color: var(--ink);
+  font-size: var(--font-body);
+  font-weight: 800;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.option:hover:not(:disabled) {
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.option:active:not(:disabled) {
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+
+.options .option {
+  justify-content: flex-start;
+}
+
+.option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-ink {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.option-tag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--note-decide);
+}
+
+.note-settled .option {
+  min-height: 40px;
+  background: var(--surface);
+}
+
+.note-primary {
+  flex: 1;
+}
+
+.note-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.note-row > .menu {
+  margin-left: auto;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pill-ink {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.pill:disabled {
+  opacity: 0.5;
+}
+
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.round-button:hover {
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-button);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.chosen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.undo-track {
+  flex: 1;
+  height: 8px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--decide-soft);
+  overflow: hidden;
+}
+
+.undo-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.status-line,
+.settled-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.status-line {
+  color: var(--note-muted, var(--ink-muted));
+}
+
+.sent-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-small-offset) var(--shadow-small-offset) 0 var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.sent-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--calm);
+  color: var(--ink);
 }
 
 .button {
@@ -448,9 +679,15 @@ html[data-window="panel"] .panel-head .icon-button:hover {
   border-radius: var(--radius-button);
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: 0 12px 32px rgb(15 18 25 / 0.22);
+  border: var(--border-width) solid var(--ink);
+  box-shadow: var(--shadow-small-offset) var(--shadow-small-offset) 0 var(--ink);
+  font-weight: 700;
   animation: pop var(--motion-fast) var(--ease-out);
+}
+
+.menu-list-up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .menu-item {
@@ -476,37 +713,6 @@ html[data-window="panel"] .panel-head .icon-button:hover {
   height: 1px;
   margin: var(--space-xs) 0;
   background: var(--border);
-}
-
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: 32px;
-}
-
-.status-label {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.undo-track {
-  flex: 1;
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--note-line);
-  overflow: hidden;
-}
-
-.undo-fill {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-  transform-origin: left;
-  transition: transform 200ms linear;
 }
 
 .chip {
@@ -564,21 +770,35 @@ html[data-window="panel"] .panel-head .icon-button:hover {
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
 }
 
 .steps-progress {
-  height: 4px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.steps-track {
+  flex: 1;
+  height: 10px;
+  border: var(--border-width) solid var(--ink);
   border-radius: var(--radius-pill);
-  background: var(--note-line);
+  background: var(--surface);
   overflow: hidden;
 }
 
-.steps-progress span {
+.steps-track span {
   display: block;
   height: 100%;
-  background: var(--calm);
+  background: var(--ink);
   transition: width var(--motion-normal) var(--ease-out);
+}
+
+.steps-count {
+  font-size: var(--font-caption);
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .steps-list {
@@ -587,35 +807,66 @@ html[data-window="panel"] .panel-head .icon-button:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  max-height: 140px;
+  gap: 4px;
+  max-height: 160px;
   overflow-y: auto;
 }
 
 .step {
   display: grid;
-  grid-template-columns: 14px 1fr;
+  grid-template-columns: 20px 1fr;
   column-gap: var(--space-sm);
   align-items: center;
+  padding: 3px 6px;
+  border: var(--border-width) solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.step-done .step-dot {
+  background: var(--calm);
+}
+
+.step-running {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+.step-running .step-dot {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.step-failed .step-dot {
+  background: var(--urgent);
+}
+
+.step-skipped .step-dot {
+  background: var(--settled);
 }
 
 .step-detail {
   grid-column: 2;
   font-size: var(--font-caption);
-  color: var(--note-ink-muted);
+  font-weight: 600;
+  color: var(--note-muted, var(--ink-muted));
 }
 
 .step-done .step-label,
 .step-skipped .step-label {
-  color: var(--note-ink-muted);
-}
-
-.step-failed {
-  color: #b4232a;
-}
-
-.step-running svg {
-  animation: spin 1s linear infinite;
+  color: var(--note-muted, var(--ink-muted));
 }
 
 .reply {
@@ -629,11 +880,15 @@ html[data-window="panel"] .panel-head .icon-button:hover {
   resize: vertical;
   min-height: 64px;
   max-height: 200px;
-  padding: var(--space-sm);
+  padding: var(--space-sm) 10px;
   border-radius: var(--radius-button);
-  border: 1px solid var(--note-line);
-  background: rgb(255 255 255 / 0.85);
-  color: var(--note-ink);
+  border: var(--border-width) solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.reply .note-row {
+  justify-content: flex-end;
 }
 
 .present-bar {
@@ -801,21 +1056,8 @@ html[data-window="panel"] .panel-head .icon-button:hover {
 }
 
 .list .note {
-  box-shadow: 0 1px 2px rgb(15 18 25 / 0.1);
+  --shadow-note-offset: var(--shadow-card-offset);
   animation: none;
-}
-
-.list .note-urgent {
-  box-shadow:
-    inset 3px 0 0 var(--urgent),
-    0 1px 2px rgb(15 18 25 / 0.1);
-}
-
-.list .note-selected,
-.list .note:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--focus),
-    0 1px 2px rgb(15 18 25 / 0.1);
 }
 
 .empty {
@@ -973,12 +1215,11 @@ html[data-window="panel"] .panel-head .icon-button:hover {
   width: 100%;
   min-height: 96px;
   max-height: 220px;
-  margin-top: var(--space-sm);
   padding: var(--space-sm);
   overflow: hidden;
-  border: 1px solid var(--note-line);
-  border-radius: var(--radius-button);
-  background: #ffffff;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
   cursor: zoom-in;
 }
 

@@ -63,6 +63,7 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
   const handlersFor = (n: NoteView): NoteHandlers => ({
     choose: (intent) => evo.choose(n.note.key, intent),
     undo: () => evo.undo(n.note.key),
+    dismiss: () => evo.dismiss(n.note.key),
     openLink: () => evo.run(() => api.openLink(n.note.key)),
     mute: () => {
       const id = n.source?.id;
@@ -81,6 +82,7 @@ function NotesTab({ evo, snapshot, open }: { evo: Evo; snapshot: Snapshot; open:
           phase={phaseOf(n.note.key, life, snapshot)}
           now={now}
           selected={i === selected}
+          flat
           replySignal={replyFor?.key === n.note.key ? replyFor.n : undefined}
           handlers={handlersFor(n)}
         />

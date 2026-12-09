@@ -3,7 +3,9 @@ import { MoreIcon } from "./icons.tsx";
 
 export type MenuItem = { label: string; icon?: ReactNode; onSelect: () => void; separatorBefore?: boolean };
 
-export function Menu({ items, label }: { items: MenuItem[]; label: string }) {
+type MenuProps = { items: MenuItem[]; label: string; buttonClass?: string; up?: boolean };
+
+export function Menu({ items, label, buttonClass = "icon-button", up = false }: MenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -48,7 +50,7 @@ export function Menu({ items, label }: { items: MenuItem[]; label: string }) {
       <button
         ref={button}
         type="button"
-        className="icon-button"
+        className={buttonClass}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -58,7 +60,7 @@ export function Menu({ items, label }: { items: MenuItem[]; label: string }) {
         <MoreIcon />
       </button>
       {open && (
-        <div className="menu-list" role="menu" id={id} ref={list} onKeyDown={onKey} data-hit>
+        <div className={up ? "menu-list menu-list-up" : "menu-list"} role="menu" id={id} ref={list} onKeyDown={onKey} data-hit>
           {items.map((item) => (
             <div key={item.label} role="none">
               {item.separatorBefore && <div className="menu-separator" role="separator" />}
