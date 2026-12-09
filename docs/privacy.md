@@ -27,6 +27,8 @@ information, and the apps contain no analytics, advertising or tracking code.
 - **Microphone and speech recognition**: only while you dictate a reply. The operating system's speech service turns
   speech into text (Apple's on iOS, Google's on Android); evo-pet sends the text you confirm to your relay and keeps
   no audio.
+- **Photo library (iOS)**: only when a visual in a note asks for an image and you pick one. Evo Pet does not read your
+  library on its own.
 - **Notifications, display over other apps (Android bubble)**: to show notes while the app is closed.
 
 ## Sharing

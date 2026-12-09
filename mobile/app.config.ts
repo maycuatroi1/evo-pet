@@ -22,6 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSCameraUsageDescription: "Evo Pet reads the pairing QR code on the Devices page.",
       NSMicrophoneUsageDescription: "Evo Pet listens while you dictate a reply.",
       NSSpeechRecognitionUsageDescription: "Evo Pet turns your dictated reply into text.",
+      NSPhotoLibraryUsageDescription: "Evo Pet lets a visual in a note take a photo you pick from your library.",
       UIBackgroundModes: ["remote-notification"],
     },
     entitlements: { "aps-environment": process.env.EVO_PET_APS_ENVIRONMENT ?? "production" },
