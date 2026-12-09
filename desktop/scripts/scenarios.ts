@@ -50,7 +50,7 @@ const SOURCES = {
   cli: { id: "src-cli", name: "Laptop agent" },
   agents: { id: "src-agents", name: "evo-agents" },
   build: { id: "src-build", name: "build-01" },
-  grafana: { id: "src-grafana", name: "grafana webhook" },
+  grafana: { id: "src-grafana", name: "grafana" },
   actions: { id: "src-actions", name: "github-actions" },
   acme: { id: "src-acme", name: "acme-app" },
 };

@@ -112,6 +112,7 @@ export const moodSpecs: Record<PipMood, MoodSpec> = {
     mouth: "open",
     lampTone: "urgent",
     sweat: true,
+    note: true,
     tracks: {
       shake: { ...swing(320, 3), iterations: Math.round(URGENT_SHAKE_MS / 320) },
       breathe: breathe(1000, 0.03),
