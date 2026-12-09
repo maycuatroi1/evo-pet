@@ -31,6 +31,7 @@ jobs:
     runs-on: macos-15
     outputs:
       signed: ${{ steps.mode.outputs.signed }}
+      notarized: ${{ steps.notarize.outputs.notarized }}
     env:
       ASC_API_KEY: ${{ secrets.APPLE_API_KEY }}
       ASC_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
@@ -74,11 +75,8 @@ jobs:
           esac
           echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
           printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
-          {
-            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
-            echo "APPLE_API_KEY=$ASC_API_KEY"
-            echo "APPLE_API_ISSUER=$ASC_API_ISSUER"
-          } >> "$GITHUB_ENV"
+          # Not APPLE_API_*: with those Tauri notarizes inside the build and blocks on Apple's queue.
+          echo "NOTARY_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -92,14 +90,33 @@ jobs:
       - name: Build the app and dmg
         run: pnpm --filter @evo-pet/desktop tauri build --target universal-apple-darwin --bundles app,dmg
       - name: Sign, notarize and staple the dmg
+        id: notarize
         if: steps.mode.outputs.signed == 'true'
         run: |
           dmg="$(ls target/universal-apple-darwin/release/bundle/dmg/*.dmg)"
           codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
-          xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
-          xcrun stapler staple "$dmg"
-          xcrun stapler validate "$dmg"
-          spctl --assess --type open --context context:primary-signature --verbose "$dmg"
+          notary=(--key "$NOTARY_KEY_PATH" --key-id "$ASC_API_KEY" --issuer "$ASC_API_ISSUER")
+          id="$(xcrun notarytool submit "$dmg" "${notary[@]}" --output-format json | jq -r .id)"
+          echo "notary submission $id"
+          xcrun notarytool wait "$id" "${notary[@]}" --timeout 45m || true
+          status="$(xcrun notarytool info "$id" "${notary[@]}" --output-format json | jq -r .status)"
+          case "$status" in
+            Accepted)
+              xcrun stapler staple "$dmg"
+              xcrun stapler validate "$dmg"
+              spctl --assess --type open --context context:primary-signature --verbose "$dmg"
+              echo "notarized=true" >> "$GITHUB_OUTPUT"
+              ;;
+            "In Progress")
+              echo "::warning::notary submission $id is still in progress: the dmg is signed but not notarized"
+              echo "notarized=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              xcrun notarytool log "$id" "${notary[@]}" || true
+              echo "::error::notary submission $id ended $status"
+              exit 1
+              ;;
+          esac
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -165,7 +182,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      MACOS_SIGNED: ${{ needs.macos.outputs.signed }}
+      MACOS_NOTARIZED: ${{ needs.macos.outputs.notarized }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -174,8 +191,8 @@ jobs:
       - name: Publish the GitHub Release
         run: |
           ls -l dist
-          if [ "$MACOS_SIGNED" != "true" ]; then
-            printf '%s\n' "The macOS dmg is not notarized yet: after you copy Evo Pet to Applications, right-click it and choose Open the first time." > notes.md
+          if [ "$MACOS_NOTARIZED" != "true" ]; then
+            printf '%s\n' "The macOS dmg is not notarized yet: after you copy Evo Pet to Applications, right-click it and choose Open the first time (on macOS 15, open System Settings, Privacy & Security, and click Open Anyway)." > notes.md
           else
             : > notes.md
           fi
