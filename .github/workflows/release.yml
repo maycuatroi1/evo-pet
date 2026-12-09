@@ -29,26 +29,33 @@ jobs:
   macos:
     needs: version
     runs-on: macos-14
+    outputs:
+      signed: ${{ steps.mode.outputs.signed }}
     env:
-      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      ASC_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      ASC_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
-      - name: Signing secrets are set
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      - name: Signed or ad-hoc
+        id: mode
         run: |
-          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_P8 APPLE_TEAM_ID; do
-            if [ -z "${!v}" ]; then echo "::error::repo secret $v is not set"; missing=1; fi
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            echo "::warning::no Developer ID certificate: the dmg is signed ad-hoc and not notarized"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          for v in APPLE_CERTIFICATE_PASSWORD ASC_API_KEY ASC_API_ISSUER APPLE_API_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!v}" ]; then echo "::error::repo secret for $v is not set"; missing=1; fi
           done
-          exit "${missing:-0}"
+          [ -z "${missing:-}" ] || exit 1
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: Import the Developer ID certificate
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        if: steps.mode.outputs.signed == 'true'
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password="$(openssl rand -base64 24)"
@@ -67,7 +74,11 @@ jobs:
           esac
           echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
           printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
-          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          {
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+            echo "APPLE_API_KEY=$ASC_API_KEY"
+            echo "APPLE_API_ISSUER=$ASC_API_ISSUER"
+          } >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -78,9 +89,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build, sign and notarize the app
+      - name: Build the app and dmg
         run: pnpm --filter @evo-pet/desktop tauri build --target universal-apple-darwin --bundles app,dmg
       - name: Sign, notarize and staple the dmg
+        if: steps.mode.outputs.signed == 'true'
         run: |
           dmg="$(ls target/universal-apple-darwin/release/bundle/dmg/*.dmg)"
           codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
@@ -94,7 +106,7 @@ jobs:
           path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
       - name: Remove the signing keychain
-        if: always()
+        if: always() && steps.mode.outputs.signed == 'true'
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
           rm -f "$RUNNER_TEMP/AuthKey.p8"
@@ -153,6 +165,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      MACOS_SIGNED: ${{ needs.macos.outputs.signed }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -161,6 +174,11 @@ jobs:
       - name: Publish the GitHub Release
         run: |
           ls -l dist
+          if [ "$MACOS_SIGNED" != "true" ]; then
+            printf '%s\n' "The macOS dmg is not notarized yet: after you copy Evo Pet to Applications, right-click it and choose Open the first time." > notes.md
+          else
+            : > notes.md
+          fi
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evo Pet $GITHUB_REF_NAME" --generate-notes
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Evo Pet $GITHUB_REF_NAME" --notes-file notes.md --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/* --clobber
