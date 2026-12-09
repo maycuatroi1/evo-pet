@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Webhook payloads for step and visual notes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+pre{margin:0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5;white-space:pre;overflow-x:auto}
+</style>
+</helmet>
+<div style="width: 1360px; height: 680px; box-sizing: border-box; padding: 36px 48px; background: #FFFBF0; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 24px">Step note</h2>
+<pre style="background: #CFE3FF; border: 2px solid #1F2430; border-radius: 14px; padding: 14px 16px">POST /v1/notes
+{
+  "kind": "step",
+  "key": "deploy/run-13021",
+  "title": "Deploy hub without downtime",
+  "source": "github-actions",
+  "link": "https://github.com/…/actions/runs/13021",
+  "steps": [
+    {"id": "build",   "title": "Build image",        "state": "done"},
+    {"id": "migrate", "title": "Run migration 0306", "state": "done"},
+    {"id": "api",     "title": "Start new api",      "state": "running"},
+    {"id": "route",   "title": "Switch the route",   "state": "pending"}
+  ]
+}</pre>
+<pre style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 14px 16px">PATCH /v1/notes/deploy%2Frun-13021/steps/api
+{"state": "done", "detail": "healthy after 41 s"}</pre>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 24px">Visual note</h2>
+<pre style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 14px 16px">POST /v1/notes
+{
+  "kind": "visual",
+  "key": "grafana/kg-search-p95",
+  "title": "kg_search p95, last 24h",
+  "source": "grafana",
+  "content": {
+    "type": "image/svg+xml",
+    "body": "&lt;svg viewBox='0 0 300 140'&gt;…&lt;/svg&gt;"
+  },
+  "size": {"w": 300, "h": 140}
+}</pre>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="min-height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 12px">image/svg+xml</span>
+<span style="min-height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 12px">text/html</span>
+<span style="min-height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 12px">text/html + &lt;canvas&gt;</span>
+<span style="min-height: 30px; display: inline-flex; align-items: center; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-family: 'JetBrains Mono', monospace; font-size: 12px">"url" in place of "body"</span>
+</div>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.45">
+<li>Step states: pending, running, done, failed, skipped.</li>
+<li>Every step done: the note moves to Done after a minute.</li>
+<li>A failed step turns the note urgent.</li>
+<li>The same key updates the note in place, on every device.</li>
+<li>A visual runs in a sandboxed frame: scripts on, no network, no access to Pip or the page.</li>
+<li>Body up to 512 KB; anything larger comes as a url.</li>
+</ul>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":680}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

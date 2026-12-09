@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run: sign in to your hub</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;cursor:pointer}
+a{color:#1F2430}
+</style>
+</helmet>
+<div style="width: 960px; height: 640px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex">
+
+<aside style="width: 300px; flex: none; background: #FFF3C4; border-right: 2px solid #1F2430; padding: 32px 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+<dc-import name="Pip" mood="cheer" size="110" hint-size="110px,124px"></dc-import>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<li style="{{s.style}}"><span style="{{s.dot}}">{{s.n}}</span>{{s.label}}</li>
+</sc-for>
+</ol>
+</aside>
+
+<main style="flex: 1; min-width: 0; padding: 44px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 34px; line-height: 1.05">Sign in to your hub</h1>
+
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800">Hub
+<input value="https://hub.example.com" style="min-height: 48px; border: 2px solid #1F2430; border-radius: 12px; background: #FFFFFF; padding: 0 14px; font-size: 15px; font-weight: 700; color: #1F2430">
+</label>
+
+<div style="display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px; box-shadow: 4px 4px 0 #1F2430; padding: 20px 22px">
+<div style="font-size: 13px; font-weight: 800">Code to approve on the hub</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 40px; letter-spacing: 4px; line-height: 1">QKFD-7203</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button style="min-height: 48px; padding: 0 18px; border: 2px solid #1F2430; border-radius: 12px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 15px">Open the hub to approve</button>
+<button style="min-height: 48px; padding: 0 18px; border: 2px solid #1F2430; border-radius: 12px; background: #FFFFFF; color: #1F2430; font-weight: 700; font-size: 15px">Copy code</button>
+</div>
+<div style="font-size: 13px; font-weight: 700; color: #5A5F6B">Waiting for approval, 9:41 left</div>
+</div>
+
+<a href="Settings.dc.html" style="margin-top: auto; font-size: 14px; font-weight: 800">Skip: use webhooks only</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+renderVals() {
+const labels = ['Sign in to your hub', 'What goes on screen', 'Add your phone', 'Webhooks and agents'];
+const steps = labels.map((label, i) => {
+const on = i === 0;
+return {
+n: String(i + 1),
+label,
+style: 'display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; ' + (on ? 'background: #FFFFFF; border: 2px solid #1F2430; font-weight: 800' : 'border: 2px solid transparent; font-weight: 700; color: #4A4F5C'),
+dot: 'flex: none; width: 26px; height: 26px; border-radius: 99px; border: 2px solid #1F2430; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; box-sizing: border-box; ' + (on ? 'background: #1F2430; color: #FFFFFF' : 'background: #FFFBF0; color: #1F2430')
+};
+});
+return { steps };
+}
+}
+</script>
+</body>
+</html>

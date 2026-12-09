@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: on screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font-family:inherit;cursor:pointer}
+a{color:#1F2430}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex">
+
+<nav aria-label="Settings" style="width: 240px; flex: none; background: #FFF3C4; border-right: 2px solid #1F2430; padding: 28px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+<a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 32px; line-height: 1">On screen</h1>
+
+<table style="width: 100%; border-collapse: separate; border-spacing: 0; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.2">
+<thead>
+<tr style="background: #F4F1E6">
+<th scope="col" style="text-align: left; padding: 12px 16px; font-weight: 800; border-bottom: 2px solid #1F2430">Kind</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 800; border-bottom: 2px solid #1F2430">Pinned on screen</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 800; border-bottom: 2px solid #1F2430">Tray only</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 800; border-bottom: 2px solid #1F2430">Phone push</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 800; border-bottom: 2px solid #1F2430">Sound</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="5">
+<tr>
+<th scope="row" style="text-align: left; padding: 10px 16px; font-weight: 800; border-bottom: 1px solid #E4DFCF"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 4px; border: 2px solid #1F2430; background: {{k.color}}"></span>{{k.name}}</span></th>
+<td style="text-align: center; padding: 10px 8px; border-bottom: 1px solid #E4DFCF"><input type="radio" name="{{k.id}}" checked="{{k.pin}}" aria-label="{{k.name}} pinned on screen" style="width: 22px; height: 22px; accent-color: #1F2430"></td>
+<td style="text-align: center; padding: 10px 8px; border-bottom: 1px solid #E4DFCF"><input type="radio" name="{{k.id}}" checked="{{k.tray}}" aria-label="{{k.name}} tray only" style="width: 22px; height: 22px; accent-color: #1F2430"></td>
+<td style="text-align: center; padding: 10px 8px; border-bottom: 1px solid #E4DFCF"><input type="checkbox" checked="{{k.push}}" aria-label="{{k.name}} phone push" style="width: 22px; height: 22px; accent-color: #1F2430"></td>
+<td style="text-align: center; padding: 10px 8px; border-bottom: 1px solid #E4DFCF"><input type="checkbox" checked="{{k.sound}}" aria-label="{{k.name}} sound" style="width: 22px; height: 22px; accent-color: #1F2430"></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 800; font-size: 15px">At most on screen</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<button aria-label="Fewer" style="width: 44px; height: 44px; border: 2px solid #1F2430; border-radius: 12px; background: #FFFFFF; font-size: 22px; font-weight: 800; color: #1F2430">-</button>
+<span style="min-width: 40px; text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 28px">3</span>
+<button aria-label="More" style="width: 44px; height: 44px; border: 2px solid #1F2430; border-radius: 12px; background: #FFFFFF; font-size: 22px; font-weight: 800; color: #1F2430">+</button>
+</div>
+</div>
+<div style="background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 800; font-size: 15px">Pip sits</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{spots}}" as="s" hint-placeholder-count="4">
+<button onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; gap: 28px; flex-wrap: wrap">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1F2430">Start at login</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1F2430">Pip moves when a note comes</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700"><input type="checkbox" style="width: 22px; height: 22px; accent-color: #1F2430">Reduce motion</label>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { spot: 'Bottom right' }; }
+renderVals() {
+const here = 'On screen';
+const pages = [['Sources', 'Settings.dc.html'], ['On screen', 'SettingsOnScreen.dc.html'], ['Quiet hours', 'SettingsQuiet.dc.html'], ['Devices', 'SettingsDevices.dc.html']];
+const nav = pages.map(([label, href]) => ({
+label, href,
+style: 'min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; font-size: 15px; text-decoration: none; color: #1F2430; box-sizing: border-box; ' + (label === here ? 'background: #FFFFFF; border: 2px solid #1F2430; font-weight: 800' : 'border: 2px solid transparent; font-weight: 700')
+}));
+const kinds = [
+{ id: 'urgent', name: 'Urgent', color: '#F2701F', pin: true, tray: false, push: true, sound: true },
+{ id: 'decide', name: 'Decide', color: '#FFE27A', pin: true, tray: false, push: true, sound: false },
+{ id: 'do', name: 'Do', color: '#BDEBD0', pin: true, tray: false, push: false, sound: false },
+{ id: 'chat', name: 'Chat mention', color: '#8DB7FF', pin: true, tray: false, push: true, sound: false },
+{ id: 'step', name: 'Step', color: '#CFE3FF', pin: true, tray: false, push: false, sound: false },
+{ id: 'visual', name: 'Visual', color: '#FFFFFF', pin: false, tray: true, push: false, sound: false },
+{ id: 'fyi', name: 'FYI', color: '#E3DEFF', pin: false, tray: true, push: false, sound: false }
+];
+const spot = this.state.spot;
+const spots = ['Bottom right', 'Bottom left', 'Top right', 'Menu bar only'].map((label) => ({
+label,
+pick: () => this.setState({ spot: label }),
+style: 'min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 99px; font-weight: 800; font-size: 13px; ' + (spot === label ? 'background: #1F2430; color: #FFFFFF' : 'background: #FFFFFF; color: #1F2430')
+}));
+return { nav, kinds, spots };
+}
+}
+</script>
+</body>
+</html>

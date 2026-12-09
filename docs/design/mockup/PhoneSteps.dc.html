@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iOS: steps as a Live Activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #2A2F3A; font-family: Nunito, system-ui, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; overflow: hidden; border-radius: 44px; border: 2px solid #1F2430; position: relative">
+
+<div aria-label="Dynamic Island: step 3 of 6" style="margin-top: 12px; width: 170px; height: 36px; border-radius: 99px; background: #000000; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; box-sizing: border-box">
+<dc-import name="Pip" mood="work" size="22" light="#8DB7FF" still="true" hint-size="22px,25px"></dc-import>
+<span style="font-weight: 800; font-size: 14px; color: #CFE3FF">3/6</span>
+</div>
+
+<div style="margin-top: 40px; font-size: 17px; font-weight: 700; color: #D6DEE8">Wednesday 9 December</div>
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 92px; line-height: 1">9:41</div>
+
+<section aria-label="Live Activity: deploy steps" style="position: absolute; left: 12px; right: 12px; bottom: 110px; background: #CFE3FF; color: #1F2430; border: 2px solid #1F2430; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 10px">
+<dc-import name="Pip" mood="work" size="40" light="#8DB7FF" hint-size="40px,45px"></dc-import>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 12px; font-weight: 800; color: #3A4A66">STEPS, github-actions</div>
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.15">Deploy hub without downtime</div>
+</div>
+</div>
+<div aria-label="Step 3 of 6" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
+<span style="height: 8px; border-radius: 99px; background: #1F2430"></span>
+<span style="height: 8px; border-radius: 99px; background: #1F2430"></span>
+<span style="height: 8px; border-radius: 99px; background: #8DB7FF; border: 1.5px solid #1F2430; box-sizing: border-box"></span>
+<span style="height: 8px; border-radius: 99px; background: #FFFFFF"></span>
+<span style="height: 8px; border-radius: 99px; background: #FFFFFF"></span>
+<span style="height: 8px; border-radius: 99px; background: #FFFFFF"></span>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 800">
+<span>Start new api</span><span style="color: #3A4A66">1m</span>
+</div>
+</section>
+
+<div aria-hidden="true" style="position: absolute; bottom: 10px; width: 134px; height: 5px; border-radius: 99px; background: #FFFFFF"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

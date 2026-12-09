@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop: Pip and sticky notes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F2430}a:hover{color:#000}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: {{wallpaper}}; font-family: Nunito, system-ui, sans-serif; color: #1F2430">
+
+<div aria-hidden="true" style="position: absolute; left: 72px; top: 80px; width: 700px; height: 560px; background: #FFFFFF; border-radius: 14px; border: 1px solid #B9C4D2; box-shadow: 0 20px 40px rgba(31,36,48,.12); padding: 52px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 12px; width: 62%; background: #E4E9F0; border-radius: 6px"></div>
+<div style="height: 12px; width: 84%; background: #E4E9F0; border-radius: 6px"></div>
+<div style="height: 12px; width: 48%; background: #E4E9F0; border-radius: 6px"></div>
+<div style="height: 12px; width: 76%; background: #E4E9F0; border-radius: 6px"></div>
+<div style="height: 12px; width: 58%; background: #E4E9F0; border-radius: 6px"></div>
+</div>
+
+<article aria-label="Decision from run 13021" style="position: absolute; left: 820px; top: 52px; width: 330px; box-sizing: border-box; background: #FFE27A; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #1F2430; padding: 16px 18px; transform: rotate(-1.2deg); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="background: #1F2430; color: #FFE27A; padding: 3px 9px; border-radius: 99px">DECIDE</span>
+<span style="color: #4A4F5C">evo-agents, run #13021, 4m</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 21px; line-height: 1.15">Deploy hub now or after run #13018?</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #3A3F4B">Migration 0306 is reversible. Run #13018 ends in about 20 min.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button style="min-height: 44px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: space-between">Deploy now<span style="font-size: 11px; font-weight: 800; color: #FFE27A">RECOMMENDED</span></button>
+<button style="min-height: 44px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFF6CC; color: #1F2430; font-weight: 700; font-size: 14px; text-align: left">Wait for #13018</button>
+</div>
+<div style="display: flex; gap: 6px; align-items: center">
+<button style="min-height: 36px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-weight: 800; font-size: 13px; color: #1F2430">Reply</button>
+<button aria-label="More: snooze, open link, mute source" style="margin-left: auto; width: 40px; height: 40px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1F2430" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+</div>
+</article>
+
+<article aria-label="Task: sign in to Codex" style="position: absolute; left: 1186px; top: 76px; width: 228px; box-sizing: border-box; background: #BDEBD0; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #1F2430; padding: 14px 16px; transform: rotate(1.4deg); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="background: #1F2430; color: #BDEBD0; padding: 3px 9px; border-radius: 99px">DO</span>
+<span style="color: #3E5246">build-01, 1h</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 18px; line-height: 1.15">Sign in to Codex on build-01</h2>
+<p style="margin: 0; font-size: 13px; line-height: 1.4; color: #2F4237">2 runs wait for the login.</p>
+<div style="display: flex; gap: 6px; align-items: center">
+<button style="flex: 1; min-height: 44px; border: 2px solid #1F2430; border-radius: 10px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 14px">Done</button>
+<button aria-label="More: snooze, open link, mute source" style="margin-left: auto; width: 40px; height: 40px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1F2430" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+</div>
+</article>
+
+<article aria-label="Urgent alert from webhook" style="position: absolute; left: 1180px; top: 352px; width: 234px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #F2701F; padding: 14px 16px; transform: rotate(-0.8deg); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="background: #F2701F; color: #1F2430; padding: 3px 9px; border-radius: 99px">URGENT</span>
+<span style="color: #4A4F5C">grafana, 2m</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 18px; line-height: 1.15">Disk 91% on build-01</h2>
+<div style="display: flex; gap: 6px; align-items: center">
+<button style="flex: 1; min-height: 44px; border: 2px solid #1F2430; border-radius: 10px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 14px">Ack</button>
+<button aria-label="More: snooze, open link, mute source" style="margin-left: auto; width: 40px; height: 40px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1F2430" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+</div>
+</article>
+
+<button aria-label="2 more notes in the tray" style="position: absolute; right: 0; top: 560px; width: 46px; height: 92px; border: 2px solid #1F2430; border-right: none; border-radius: 12px 0 0 12px; background: #FFE27A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; color: #1F2430">+2</button>
+
+<div style="position: absolute; left: 948px; top: 640px; max-width: 250px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px 16px 4px 16px; padding: 12px 16px; box-shadow: 3px 3px 0 #1F2430">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.2">3 need you, 1 urgent</div>
+<a href="Tray.dc.html" style="font-size: 13px; font-weight: 700">Open tray</a>
+</div>
+
+<div style="position: absolute; left: 1210px; top: 650px"><dc-import name="Pip" mood="work" size="170" light="#F2701F" hint-size="170px,191px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"wallpaper":{"editor":"color","default":"#D6DEE8","options":["#D6DEE8","#2A2F3A","#E9E2D6"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { wallpaper: this.props.wallpaper ?? '#D6DEE8' };
+}
+}
+</script>
+</body>
+</html>

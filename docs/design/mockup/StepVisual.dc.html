@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop: step and visual notes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+a{color:#1F2430}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; position: relative; overflow: hidden; background: #D6DEE8; font-family: Nunito, system-ui, sans-serif; color: #1F2430">
+
+<article aria-label="Steps: deploy hub without downtime" style="position: absolute; left: 56px; top: 56px; width: 320px; box-sizing: border-box; background: #CFE3FF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #1F2430; padding: 16px 18px; transform: rotate(-0.8deg); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="background: #1F2430; color: #CFE3FF; padding: 3px 9px; border-radius: 99px">STEPS</span>
+<span style="color: #3A4A66">github-actions, 4m</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 20px; line-height: 1.15">Deploy hub without downtime</h2>
+<div style="display: flex; align-items: center; gap: 10px">
+<div aria-hidden="true" style="flex: 1; height: 10px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; overflow: hidden"><div style="width: 42%; height: 100%; background: #1F2430"></div></div>
+<span style="font-size: 13px; font-weight: 800">3 of 6</span>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<li style="{{s.row}}">
+<span aria-hidden="true" style="{{s.dot}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{s.ink}}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{s.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: {{s.weight}}">{{s.title}}</span>
+<span style="font-size: 12px; font-weight: 700; color: #3A4A66">{{s.when}}</span>
+</li>
+</sc-for>
+</ol>
+<div style="display: flex; gap: 6px; align-items: center">
+<a href="#" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; text-decoration: none; font-weight: 800; font-size: 13px">Open run</a>
+<button aria-label="More: unpin, mute source" style="margin-left: auto; width: 40px; height: 40px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1F2430" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+</div>
+</article>
+
+<article aria-label="Visual note: SVG chart" style="position: absolute; left: 1064px; top: 56px; width: 330px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #1F2430; padding: 14px 16px; transform: rotate(1deg); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="border: 2px solid #1F2430; padding: 1px 8px; border-radius: 99px">VISUAL, SVG</span>
+<span style="color: #4A4F5C">grafana, 1m</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 18px; line-height: 1.15">kg_search p95, last 24h</h2>
+<svg role="img" aria-label="Line chart: p95 falls in the second half of the day" width="294" height="130" viewBox="0 0 294 130" style="border: 1.5px solid #D3DAE3; border-radius: 8px; background: #FBFCFD">
+<path d="M10 30H284M10 70H284M10 110H284" stroke="#E4E9F0" stroke-width="1"></path>
+<path d="M10 40L34 36L58 44L82 30L106 38L130 34L154 52L178 74L202 88L226 92L250 86L274 94L284 92L284 118L10 118Z" fill="#CFE3FF"></path>
+<path d="M10 40L34 36L58 44L82 30L106 38L130 34L154 52L178 74L202 88L226 92L250 86L274 94L284 92" fill="none" stroke="#1F2430" stroke-width="2.5" stroke-linejoin="round"></path>
+</svg>
+<div style="display: flex; gap: 6px; align-items: center">
+<button style="min-height: 36px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 13px">Expand</button>
+<button aria-label="More: unpin, open link, mute source" style="margin-left: auto; width: 40px; height: 40px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1F2430" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg></button>
+</div>
+</article>
+
+<article aria-label="Visual note: HTML canvas" style="position: absolute; left: 1064px; top: 360px; width: 330px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; box-shadow: 5px 5px 0 #1F2430; padding: 14px 16px; transform: rotate(-1deg); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700">
+<span style="border: 2px solid #1F2430; padding: 1px 8px; border-radius: 99px">VISUAL, CANVAS</span>
+<span style="color: #4A4F5C">hub, live</span>
+</div>
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-size: 18px; line-height: 1.15">Runs by worker, last hour</h2>
+<div role="img" aria-label="Heat grid of runs per worker per 5 minutes" style="display: grid; grid-template-columns: 92px repeat(12, minmax(0, 1fr)); gap: 3px; align-items: center; padding: 8px; border: 1.5px solid #D3DAE3; border-radius: 8px; background: #FBFCFD">
+<sc-for list="{{heat}}" as="h" hint-placeholder-count="52">
+<span style="{{h.style}}">{{h.text}}</span>
+</sc-for>
+</div>
+</article>
+
+<section aria-label="Expanded visual: HTML" style="position: absolute; left: 420px; top: 120px; width: 600px; height: 640px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 18px; box-shadow: 8px 8px 0 #1F2430; display: flex; flex-direction: column; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 2px solid #1F2430; background: #FFFFFF">
+<span style="flex: none; border: 2px solid #1F2430; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 800">HTML</span>
+<span style="flex: 1; min-width: 0; font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Release v0.82.0 report</span>
+<button style="min-height: 36px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-weight: 800; font-size: 13px; color: #1F2430">Pin</button>
+<button style="min-height: 36px; padding: 0 12px; border: 2px solid #1F2430; border-radius: 99px; background: #FFFFFF; font-weight: 800; font-size: 13px; color: #1F2430">Open in browser</button>
+<button aria-label="Close" style="width: 36px; height: 36px; border: 2px solid #1F2430; border-radius: 99px; background: #1F2430; display: inline-flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</header>
+<div aria-hidden="true" style="flex: 1; margin: 14px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid #D3DAE3; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px">
+<div style="height: 24px; width: 55%; background: #1F2430; border-radius: 6px"></div>
+<div style="height: 10px; width: 90%; background: #E4E9F0; border-radius: 5px"></div>
+<div style="height: 10px; width: 76%; background: #E4E9F0; border-radius: 5px"></div>
+<div style="display: flex; align-items: flex-end; gap: 14px; height: 180px; padding: 12px; border-radius: 8px; background: #F4F6F9">
+<div style="flex: 1; height: 40%; background: #CFE3FF; border: 2px solid #1F2430; border-radius: 4px"></div>
+<div style="flex: 1; height: 65%; background: #CFE3FF; border: 2px solid #1F2430; border-radius: 4px"></div>
+<div style="flex: 1; height: 52%; background: #CFE3FF; border: 2px solid #1F2430; border-radius: 4px"></div>
+<div style="flex: 1; height: 88%; background: #FFE27A; border: 2px solid #1F2430; border-radius: 4px"></div>
+<div style="flex: 1; height: 70%; background: #CFE3FF; border: 2px solid #1F2430; border-radius: 4px"></div>
+</div>
+<div style="height: 10px; width: 84%; background: #E4E9F0; border-radius: 5px"></div>
+<div style="height: 10px; width: 62%; background: #E4E9F0; border-radius: 5px"></div>
+</div>
+</section>
+
+<div style="position: absolute; left: 948px; top: 790px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px 16px 4px 16px; padding: 10px 14px; box-shadow: 3px 3px 0 #1F2430; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 17px">Deploy at step 3 of 6</div>
+<div style="position: absolute; left: 1230px; top: 690px"><dc-import name="Pip" mood="work" size="150" light="#8DB7FF" hint-size="150px,169px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const look = {
+done: { icon: 'm5 12 5 5 9-10', bg: '#7BD88F', ink: '#1F2430', weight: 700 },
+running: { icon: 'M12 6v6l4 2', bg: '#1F2430', ink: '#FFFFFF', weight: 800 },
+pending: { icon: '', bg: '#FFFFFF', ink: '#1F2430', weight: 600 },
+failed: { icon: 'M6 6l12 12M18 6 6 18', bg: '#F2701F', ink: '#1F2430', weight: 800 }
+};
+const steps = [
+['Build image', 'done', '2m'],
+['Run migration 0306', 'done', '40s'],
+['Start new api', 'running', '1m'],
+['Switch the route', 'pending', ''],
+['Drain old api', 'pending', ''],
+['Probe for 5 min', 'pending', '']
+].map(([title, state, when]) => {
+const l = look[state];
+return {
+title, when, icon: l.icon, ink: l.ink, weight: l.weight,
+row: 'display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 2px 8px; border-radius: 8px; ' + (state === 'running' ? 'background: #FFFFFF; border: 2px solid #1F2430' : 'border: 2px solid transparent'),
+dot: 'flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 99px; border: 2px solid #1F2430; display: inline-flex; align-items: center; justify-content: center; background: ' + l.bg
+};
+});
+const workers = ['build-01', 'build-02', 'build-03', 'm1-pc-an'];
+const tints = ['#FFFFFF', '#E3EEFF', '#CFE3FF', '#8DB7FF', '#1F2430'];
+const heat = [];
+workers.forEach((w, r) => {
+heat.push({ text: w, style: 'font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis' });
+for (let c = 0; c < 12; c++) {
+const v = (r * 5 + c * 3 + (r * c) % 4) % 5;
+heat.push({ text: '', style: 'height: 16px; border-radius: 3px; border: 1px solid #B9C4D2; background: ' + tints[v] });
+}
+});
+return { steps, heat };
+}
+}
+</script>
+</body>
+</html>

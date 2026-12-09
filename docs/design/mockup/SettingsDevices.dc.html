@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: devices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+a{color:#1F2430}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; overflow: hidden; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex">
+
+<nav aria-label="Settings" style="width: 240px; flex: none; background: #FFF3C4; border-right: 2px solid #1F2430; padding: 28px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+<a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a>
+</sc-for>
+</nav>
+
+<main style="flex: 1; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; gap: 24px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0 0 8px; font-family: 'Baloo 2', sans-serif; font-size: 32px; line-height: 1">Devices</h1>
+<sc-for list="{{devices}}" as="d" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 14px; padding: 12px 14px">
+<span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border: 2px solid #1F2430; border-radius: 12px; background: #FFF3C4; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F2430" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{d.icon}}"></path></svg></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div style="font-weight: 800; font-size: 15px">{{d.name}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{d.tags}}" as="t" hint-placeholder-count="2">
+<span style="{{t.style}}">{{t.label}}</span>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{d.removable}}" hint-placeholder-val="{{ true }}">
+<button style="min-height: 40px; padding: 0 14px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 13px; color: #1F2430">Remove</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+<section aria-label="Add a phone" style="width: 300px; flex: none; align-self: flex-start; margin-top: 50px; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 16px; box-shadow: 4px 4px 0 #1F2430; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px">
+<h2 style="margin: 0; align-self: flex-start; font-family: 'Baloo 2', sans-serif; font-size: 22px">Add a phone</h2>
+<div role="img" aria-label="Pairing QR code" style="display: grid; grid-template-columns: repeat(21, 8px); grid-auto-rows: 8px; padding: 10px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF">
+<sc-for list="{{qr}}" as="q" hint-placeholder-count="441">
+<span style="background: {{q.fill}}"></span>
+</sc-for>
+</div>
+<div style="font-family: 'JetBrains Mono', monospace; font-size: 22px; letter-spacing: 3px">PDQ-55K</div>
+<div style="font-size: 13px; font-weight: 700; color: #4A4F5C">Expires in 4:59</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+const here = 'Devices';
+const pages = [['Sources', 'Settings.dc.html'], ['On screen', 'SettingsOnScreen.dc.html'], ['Quiet hours', 'SettingsQuiet.dc.html'], ['Devices', 'SettingsDevices.dc.html']];
+const nav = pages.map(([label, href]) => ({
+label, href,
+style: 'min-height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; font-size: 15px; text-decoration: none; color: #1F2430; box-sizing: border-box; ' + (label === here ? 'background: #FFFFFF; border: 2px solid #1F2430; font-weight: 800' : 'border: 2px solid transparent; font-weight: 700')
+}));
+const tag = (label, tone) => ({
+label,
+style: 'min-height: 26px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 800; border: 2px solid #1F2430; ' + (tone === 'warn' ? 'background: #FFD9C2' : tone === 'on' ? 'background: #BDEBD0' : 'background: #FFFBF0')
+});
+const laptop = 'M4 6h16v10H4zM2 19h20';
+const phone = 'M8 3h8v18H8zM11 18h2';
+const desk = 'M3 5h18v11H3zM9 20h6M12 16v4';
+const devices = [
+{ name: 'MacBook Pro', icon: laptop, removable: false, tags: [tag('macOS'), tag('This device', 'on')] },
+{ name: 'iPhone', icon: phone, removable: true, tags: [tag('iOS'), tag('Push on', 'on'), tag('Live Activity on', 'on')] },
+{ name: 'Office PC', icon: desk, removable: true, tags: [tag('Windows'), tag('Seen 2 days ago')] },
+{ name: 'evo box', icon: desk, removable: true, tags: [tag('Ubuntu'), tag('Wayland: Pip in the tray', 'warn')] }
+];
+const n = 21;
+const finder = (r, c) => {
+const at = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+const ring = (r0, c0) => { const y = r - r0, x = c - c0; return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4); };
+if (at(0, 0)) return ring(0, 0) ? 1 : 0;
+if (at(0, 14)) return ring(0, 14) ? 1 : 0;
+if (at(14, 0)) return ring(14, 0) ? 1 : 0;
+if ((r === 7 && (c < 8 || c > 12)) || (c === 7 && (r < 8 || r > 12)) || (r === 7 && c > 12) || (c === 13 && r < 8) || (r === 13 && c < 8)) return 0;
+return ((r * 7 + c * 13 + r * c) % 5) < 2 ? 1 : 0;
+};
+const qr = [];
+for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) qr.push({ fill: finder(r, c) ? '#1F2430' : '#FFFFFF' });
+return { nav, devices, qr };
+}
+}
+</script>
+</body>
+</html>

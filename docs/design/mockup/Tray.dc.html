@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip's tray</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1F2430}a:hover{color:#000}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 440px; height: 780px; box-sizing: border-box; background: #FFFBF0; border: 2px solid #1F2430; border-radius: 20px; font-family: Nunito, system-ui, sans-serif; color: #1F2430; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 14px; padding: 16px 20px 12px; background: #FFF3C4">
+<dc-import name="Pip" mood="work" size="52" light="#F2701F" hint-size="52px,58px"></dc-import>
+<div style="flex: 1; min-width: 0">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.1">4 need you</div>
+<div style="font-size: 13px; font-weight: 700; color: #6B4A12">1 urgent, 3 new in chats</div>
+</div>
+<a href="Settings.dc.html" aria-label="Settings" style="width: 44px; height: 44px; box-sizing: border-box; border: 2px solid #1F2430; border-radius: 12px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2430" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg></a>
+</header>
+
+<nav aria-label="Tray" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 20px; border-top: 2px solid #1F2430; border-bottom: 2px solid #1F2430">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</nav>
+
+<ul style="list-style: none; margin: 0; padding: 12px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; overflow: auto">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<li style="display: flex; gap: 12px; align-items: flex-start; background: #FFFFFF; border: 2px solid #1F2430; border-radius: 12px; padding: 12px 14px; box-shadow: {{r.shadow}}">
+<span aria-hidden="true" style="flex: none; width: 14px; height: 14px; margin-top: 4px; border-radius: 4px; border: 2px solid #1F2430; background: {{r.color}}"></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-weight: 800; font-size: 15px; line-height: 1.3">{{r.title}}</div>
+<div style="font-size: 12px; font-weight: 600; color: #5A5F6B">{{r.meta}}</div>
+</div>
+<span style="flex: none; align-self: center; font-size: 12px; font-weight: 800; color: #1F2430">{{r.end}}</span>
+</li>
+</sc-for>
+</ul>
+
+<footer style="display: flex; gap: 8px; padding: 12px 20px 16px; border-top: 2px solid #1F2430; background: #FFFFFF">
+<button style="flex: 1; min-height: 44px; border: 2px solid #1F2430; border-radius: 10px; background: #FFFFFF; font-weight: 700; font-size: 14px; color: #1F2430">Snooze all 30m</button>
+<button style="flex: 1; min-height: 44px; border: 2px solid #1F2430; border-radius: 10px; background: #1F2430; color: #FFFFFF; font-weight: 800; font-size: 14px">Quiet until 7:00</button>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":780}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { tab: 'notes' }; }
+renderVals() {
+const sets = {
+notes: [
+{ title: 'Disk 91% on build-01', meta: 'Urgent, grafana webhook, 2m', color: '#F2701F', end: 'On screen' },
+{ title: 'Deploy hub now or after run #13018?', meta: 'Decide, evo-agents, run #13021, 4m', color: '#FFE27A', end: 'On screen' },
+{ title: 'Pick the icon set for acme-app', meta: 'Decide, acme-app, 40m', color: '#FFE27A', end: 'Pin' },
+{ title: 'Deploy hub without downtime', meta: 'Step 3 of 6, github-actions', color: '#CFE3FF', end: 'On screen' },
+{ title: 'kg_search p95, last 24h', meta: 'Visual, grafana, 1m', color: '#FFFFFF', end: 'Pin' },
+{ title: 'Sign in to Codex on build-01', meta: 'Do, 2 runs wait, 1h', color: '#BDEBD0', end: 'On screen' },
+{ title: 'Release v0.82.0 out', meta: 'FYI, evo-agents, 5h', color: '#E3DEFF', end: '' }
+],
+chats: [
+{ title: 'Icon set for acme-app', meta: 'group, @evo-agents mentioned you', color: '#FFE27A', end: '2 new' },
+{ title: '@evo-agents', meta: 'direct, PR #1003 is open', color: '#BDEBD0', end: '1 new' },
+{ title: 'Ops: evo-agents', meta: 'group, 3 people and 2 agents', color: '#E3DEFF', end: '' }
+],
+done: [
+{ title: 'Merge PR #998?', meta: 'Answered Merge now, 1h', color: '#B9C4D2', end: '' },
+{ title: 'Give the OpenRouter key', meta: 'Done on the hub, 3h', color: '#B9C4D2', end: '' },
+{ title: 'Pick a release day', meta: 'Answered on the web by another member, 5h', color: '#B9C4D2', end: '' }
+]
+};
+const tab = this.state.tab;
+const defs = [['notes', 'Notes 7'], ['chats', 'Chats 3'], ['done', 'Done']];
+const tabs = defs.map(([id, label]) => ({
+label,
+pick: () => this.setState({ tab: id }),
+style: 'min-height: 40px; border: 2px solid #1F2430; border-radius: 99px; font-weight: 800; font-size: 13px; ' + (tab === id ? 'background: #1F2430; color: #FFFFFF' : 'background: #FFFFFF; color: #1F2430')
+}));
+const rows = sets[tab].map((r) => ({ ...r, shadow: r.color === '#F2701F' ? '3px 3px 0 #F2701F' : '3px 3px 0 #1F2430' }));
+return { tabs, rows };
+}
+}
+</script>
+</body>
+</html>
