@@ -1,4 +1,4 @@
-import type { PartId, EyeVariant, MouthVariant } from "./parts.ts";
+import type { EyeLook, EyeVariant, MouthVariant, PartId } from "./parts.ts";
 
 export const pipMoods = ["allClear", "hasWork", "urgent", "sending", "quiet", "cheer"] as const;
 export type PipMood = (typeof pipMoods)[number];
@@ -28,15 +28,20 @@ export type Track = {
 export type MoodSpec = {
   label: string;
   eyes: EyeVariant;
+  look: EyeLook;
   mouth: MouthVariant;
   lampTone: LampTone;
-  lampOpacity: number;
+  arms: "rest" | "up";
+  note: boolean;
+  sweat: boolean;
+  zzz: boolean;
+  plane: boolean;
   sparkles: boolean;
-  letter: boolean;
   tracks: Partial<Record<PartId, Track>>;
 };
 
 export const STATIC_SIZE_PX = 32;
+const URGENT_SHAKE_MS = 3000;
 
 function kf(offset: number, pose: Partial<Omit<Keyframe, "offset">> = {}): Keyframe {
   return { offset, x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1, opacity: 1, ...pose };
@@ -50,120 +55,117 @@ function swing(durationMs: number, degrees: number): Track {
   return loop(durationMs, [kf(0), kf(0.25, { rotate: degrees }), kf(0.5), kf(0.75, { rotate: -degrees }), kf(1)]);
 }
 
-function pulse(durationMs: number, lo: number, hi: number, scale: number): Track {
-  return loop(durationMs, [
-    kf(0, { opacity: lo }),
-    kf(0.5, { opacity: hi, scaleX: scale, scaleY: scale }),
-    kf(1, { opacity: lo }),
-  ]);
+function hop(durationMs: number, height: number): Track {
+  return loop(durationMs, [kf(0), kf(0.5, { y: -height }), kf(1)]);
 }
+
+function breathe(durationMs: number, amount: number): Track {
+  return loop(durationMs, [kf(0), kf(0.5, { scaleX: 1 + amount, scaleY: 1 - amount }), kf(1)]);
+}
+
+function glow(durationMs: number): Track {
+  return loop(durationMs, [kf(0), kf(0.5, { scaleX: 1.25, scaleY: 1.25 }), kf(1)]);
+}
+
+const blink = loop(4200, [kf(0), kf(0.92), kf(0.96, { scaleY: 0.09 }), kf(1)], "linear");
+const sway = swing(3200, 7);
+
+const calm = {
+  eyes: "open",
+  look: [0, 0],
+  arms: "rest",
+  note: false,
+  sweat: false,
+  zzz: false,
+  plane: false,
+  sparkles: false,
+} as const satisfies Partial<MoodSpec>;
 
 export const moodSpecs: Record<PipMood, MoodSpec> = {
   allClear: {
+    ...calm,
     label: "All clear",
-    eyes: "open",
-    mouth: "smile",
+    mouth: "calm",
     lampTone: "calm",
-    lampOpacity: 0.85,
-    sparkles: false,
-    letter: false,
-    tracks: {
-      root: loop(4200, [kf(0), kf(0.5, { scaleX: 0.985, scaleY: 1.03 }), kf(1)]),
-      antenna: swing(5200, 3),
-      glow: pulse(3200, 0.35, 0.8, 1.1),
-    },
+    tracks: { breathe: breathe(3200, 0.025), antenna: sway, glow: glow(2400), eyes: blink },
   },
   hasWork: {
+    ...calm,
     label: "Has work",
-    eyes: "open",
+    look: [2, -2],
     mouth: "small",
     lampTone: "attention",
-    lampOpacity: 1,
-    sparkles: false,
-    letter: false,
+    note: true,
     tracks: {
-      root: loop(1600, [kf(0), kf(0.5, { y: -3 }), kf(1)]),
-      earL: loop(2400, [kf(0), kf(0.2, { rotate: -9 }), kf(0.4), kf(1)]),
-      earR: loop(2400, [kf(0), kf(0.2, { rotate: 9 }), kf(0.4), kf(1)]),
-      antenna: swing(1400, 6),
-      eyes: loop(3000, [kf(0), kf(0.3, { x: -2 }), kf(0.6, { x: 2 }), kf(1)]),
-      glow: pulse(1400, 0.45, 1, 1.25),
+      root: hop(1600, 4),
+      breathe: breathe(3200, 0.025),
+      antenna: sway,
+      glow: glow(2400),
+      eyes: blink,
+      note: loop(1400, [kf(0), kf(0.5, { rotate: 7 }), kf(1)]),
     },
   },
   urgent: {
+    ...calm,
     label: "Urgent",
     eyes: "wide",
     mouth: "open",
     lampTone: "urgent",
-    lampOpacity: 1,
-    sparkles: false,
-    letter: false,
+    sweat: true,
     tracks: {
-      root: loop(
-        700,
-        [kf(0), kf(0.35, { y: -8, scaleX: 0.97, scaleY: 1.04 }), kf(0.6, { rotate: -2 }), kf(0.8, { rotate: 2 }), kf(1)],
-        "ease-out",
-      ),
-      shadow: loop(700, [kf(0), kf(0.35, { scaleX: 0.8, scaleY: 0.8, opacity: 0.6 }), kf(1)], "ease-out"),
-      earL: swing(360, 10),
-      earR: swing(360, -10),
-      antenna: swing(360, 10),
-      glow: pulse(700, 0.9, 0.3, 1.5),
+      shake: { ...swing(320, 3), iterations: Math.round(URGENT_SHAKE_MS / 320) },
+      breathe: breathe(1000, 0.03),
+      antenna: sway,
+      glow: glow(600),
+      eyes: loop(500, [kf(0), kf(0.5, { x: 3 }), kf(1)]),
+      sweat: loop(1100, [kf(0), kf(0.6, { y: 9.6 }), kf(1, { y: 16, opacity: 0 })], "linear"),
     },
   },
   sending: {
+    ...calm,
     label: "Sending",
-    eyes: "open",
-    mouth: "small",
+    eyes: "happy",
+    mouth: "grin",
     lampTone: "accent",
-    lampOpacity: 1,
-    sparkles: false,
-    letter: true,
+    plane: true,
     tracks: {
-      root: loop(1200, [kf(0), kf(0.2, { scaleX: 1.03, scaleY: 0.94 }), kf(0.45, { scaleX: 0.98, scaleY: 1.06 }), kf(1)]),
-      pocket: loop(1200, [kf(0), kf(0.2, { scaleX: 1.08, scaleY: 1.08 }), kf(0.6), kf(1)]),
-      letter: loop(
-        1200,
-        [kf(0, { opacity: 0 }), kf(0.2, { opacity: 1 }), kf(0.8, { y: -30, opacity: 0.9 }), kf(1, { y: -36, opacity: 0 })],
-        "ease-out",
-      ),
-      earL: loop(1200, [kf(0), kf(0.4, { rotate: -12 }), kf(0.7, { rotate: 3 }), kf(1)]),
-      earR: loop(1200, [kf(0), kf(0.4, { rotate: 12 }), kf(0.7, { rotate: -3 }), kf(1)]),
-      glow: loop(600, [kf(0, { opacity: 1 }), kf(0.5, { opacity: 0.3 }), kf(1, { opacity: 1 })], "linear"),
+      root: hop(900, 10),
+      breathe: breathe(3200, 0.025),
+      antenna: sway,
+      glow: glow(2400),
+      plane: loop(1400, [kf(0), kf(0.7, { x: 43.4, y: -67.2 }), kf(1, { x: 62, y: -96, opacity: 0 })], "linear"),
     },
   },
   quiet: {
+    ...calm,
     label: "Quiet hours",
     eyes: "closed",
-    mouth: "flat",
+    mouth: "sleepy",
     lampTone: "idle",
-    lampOpacity: 0.45,
-    sparkles: false,
-    letter: false,
+    zzz: true,
     tracks: {
-      root: loop(6000, [kf(0), kf(0.5, { scaleX: 0.99, scaleY: 1.02 }), kf(1)]),
-      glow: pulse(6000, 0.15, 0.35, 1.05),
+      breathe: breathe(4600, 0.045),
+      antenna: sway,
+      glow: glow(4600),
+      zzz: loop(2400, [kf(0, { opacity: 0 }), kf(0.3, { y: -3 }), kf(1, { y: -12, opacity: 0 })]),
     },
   },
   cheer: {
+    ...calm,
     label: "Cheer",
     eyes: "happy",
-    mouth: "grin",
+    mouth: "cheer",
     lampTone: "calm",
-    lampOpacity: 1,
+    arms: "up",
     sparkles: true,
-    letter: false,
     tracks: {
-      root: { ...loop(700, [kf(0), kf(0.2, { scaleX: 1.05, scaleY: 0.92 }), kf(0.55, { y: -14, scaleX: 0.96, scaleY: 1.06 }), kf(1)], "ease-out"), iterations: 3 },
-      shadow: { ...loop(700, [kf(0), kf(0.55, { scaleX: 0.7, scaleY: 0.7, opacity: 0.5 }), kf(1)], "ease-out"), iterations: 3 },
-      earL: { ...swing(700, -12), iterations: 3 },
-      earR: { ...swing(700, 12), iterations: 3 },
-      antenna: { ...swing(700, 12), iterations: 3 },
-      sparkles: {
-        ...loop(700, [kf(0, { opacity: 0, scaleX: 0.4, scaleY: 0.4 }), kf(0.5, { opacity: 1, scaleX: 1.2, scaleY: 1.2 }), kf(1, { opacity: 0, scaleX: 0.4, scaleY: 0.4 })]),
-        iterations: 3,
-      },
-      glow: { ...pulse(700, 0.6, 1, 1.4), iterations: 3 },
+      root: hop(800, 16),
+      breathe: breathe(3200, 0.025),
+      antenna: sway,
+      glow: glow(2400),
+      armL: loop(600, [kf(0), kf(0.25, { rotate: 13 }), kf(0.75, { rotate: -13 }), kf(1)]),
+      armR: loop(600, [kf(0), kf(0.25, { rotate: -13 }), kf(0.75, { rotate: 13 }), kf(1)]),
+      sparkles: loop(900, [kf(0, { opacity: 0 }), kf(0.5), kf(1, { opacity: 0 })]),
     },
   },
 };

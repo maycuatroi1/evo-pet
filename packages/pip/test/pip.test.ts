@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { colors, palette } from "@evo-pet/tokens";
 import {
+  PIP_ASPECT,
   STATIC_SIZE_PX,
   buildScene,
   lampColor,
@@ -8,6 +10,7 @@ import {
   moodFor,
   moodSpecs,
   partIds,
+  pipHeight,
   pipMoods,
   resolveTracks,
   type SceneNode,
@@ -15,6 +18,15 @@ import {
 
 function parts(nodes: SceneNode[]): string[] {
   return nodes.flatMap((n) => [...(n.part ? [n.part] : []), ...parts(n.children ?? [])]);
+}
+
+function find(nodes: SceneNode[], part: string): SceneNode | undefined {
+  for (const n of nodes) {
+    if (n.part === part) return n;
+    const hit = find(n.children ?? [], part);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 test("six moods come from one spec", () => {
@@ -66,4 +78,37 @@ test("mood follows state in priority order", () => {
   assert.equal(moodFor({ notes: [{ kind: "do", urgent: true }], quietHours: true }), "quiet");
   assert.equal(moodFor({ notes: [], quietHours: true, sending: true }), "sending");
   assert.equal(moodFor({ notes: [], sending: true, cheering: true }), "cheer");
+});
+
+test("lamp stays grey in quiet hours unless a note is urgent", () => {
+  assert.equal(lampColor("quiet", [{ kind: "decide" }]), lampColors.idle);
+  assert.equal(lampColor("quiet", [{ kind: "do", urgent: true }]), lampColors.urgent);
+  assert.equal(lampColor("hasWork", [{ kind: "step" }]), palette.sending);
+});
+
+test("an explicit light overrides the lamp", () => {
+  const glow = find(buildScene({ mood: "allClear", light: palette.quiet }), "glow");
+  assert.equal(glow?.shapes?.[0]?.fill, palette.quiet);
+  assert.equal(find(buildScene({ mood: "allClear" }), "glow")?.shapes?.[0]?.fill, lampColors.calm);
+});
+
+test("the pocket holds the top note in its kind's colour", () => {
+  const holding = JSON.stringify(buildScene({ mood: "hasWork", notes: [{ kind: "do" }, { kind: "decide" }] }));
+  assert.ok(holding.includes(colors.note.do));
+  assert.ok(parts(buildScene({ mood: "hasWork" })).includes("note"));
+  assert.ok(!parts(buildScene({ mood: "allClear" })).includes("note"));
+});
+
+test("Pip is the orange mochi with an ink outline", () => {
+  const scene = JSON.stringify(buildScene({ mood: "allClear" }));
+  assert.ok(scene.includes(palette.pip));
+  assert.ok(scene.includes(palette.ink));
+  assert.equal(pipHeight(160), 180);
+  assert.equal(PIP_ASPECT, 180 / 160);
+});
+
+test("urgent shakes for about three seconds, then holds still", () => {
+  const shake = moodSpecs.urgent.tracks.shake!;
+  const total = shake.durationMs * shake.iterations;
+  assert.ok(Number.isFinite(total) && total >= 2500 && total <= 3500, `${total}`);
 });

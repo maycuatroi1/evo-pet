@@ -10,8 +10,8 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
-import { VIEW_BOX, partOrigin, type PartId, type Shape } from "./parts.ts";
+import Svg, { Circle, Ellipse, G, Path, Rect, Text } from "react-native-svg";
+import { SCENE_ORIGIN, VIEW_HEIGHT, VIEW_WIDTH, partOrigin, pipHeight, type PartId, type Shape } from "./parts.ts";
 import type { LampNote } from "./lamp.ts";
 import { buildScene, type SceneNode } from "./scene.ts";
 import { moodSpecs, resolveTracks, type PipMood, type Track, type TrackEasing } from "./spec.ts";
@@ -20,6 +20,7 @@ export type PipProps = {
   mood: PipMood;
   notes?: readonly LampNote[];
   size?: number;
+  light?: string;
   reduceMotion?: boolean;
 };
 
@@ -32,22 +33,30 @@ const EASINGS: Record<TrackEasing, (t: number) => number> = {
 };
 
 function ShapeView({ shape }: { shape: Shape }) {
-  if (shape.kind === "path") {
-    return (
-      <Path
-        d={shape.d}
-        fill={shape.fill}
-        opacity={shape.opacity}
-        stroke={shape.stroke}
-        strokeWidth={shape.strokeWidth}
-        strokeLinecap={shape.stroke === undefined ? undefined : "round"}
-      />
-    );
+  const paint = {
+    fill: shape.fill ?? "none",
+    opacity: shape.opacity,
+    transform: shape.transform,
+    ...(shape.stroke === undefined
+      ? {}
+      : { stroke: shape.stroke, strokeWidth: shape.strokeWidth ?? 1, strokeLinecap: "round" as const, strokeLinejoin: "round" as const }),
+  };
+  switch (shape.kind) {
+    case "path":
+      return <Path d={shape.d} {...paint} />;
+    case "ellipse":
+      return <Ellipse cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} {...paint} />;
+    case "circle":
+      return <Circle cx={shape.cx} cy={shape.cy} r={shape.r} {...paint} />;
+    case "rect":
+      return <Rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.rx} {...paint} />;
+    case "text":
+      return (
+        <Text x={shape.x} y={shape.y} fontSize={shape.fontSize} fontWeight="700" {...paint}>
+          {shape.text}
+        </Text>
+      );
   }
-  if (shape.kind === "ellipse") {
-    return <Ellipse cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} fill={shape.fill} opacity={shape.opacity} />;
-  }
-  return <Circle cx={shape.cx} cy={shape.cy} r={shape.r} fill={shape.fill} opacity={shape.opacity} />;
 }
 
 function NodeBody({ node, tracks }: { node: SceneNode; tracks: Partial<Record<PartId, Track>> }) {
@@ -111,22 +120,24 @@ function NodeView({ node, tracks }: { node: SceneNode; tracks: Partial<Record<Pa
   );
 }
 
-export function Pip({ mood, notes, size = 96, reduceMotion }: PipProps) {
+export function Pip({ mood, notes, size = 96, light, reduceMotion }: PipProps) {
   const systemReduce = useReducedMotion();
   const tracks = resolveTracks(mood, { reduceMotion: reduceMotion ?? systemReduce, size });
-  const scene = buildScene({ mood, notes });
+  const scene = buildScene({ mood, notes, light });
   return (
     <Svg
       width={size}
-      height={size}
-      viewBox={`0 0 ${VIEW_BOX} ${VIEW_BOX}`}
+      height={pipHeight(size)}
+      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
       accessibilityRole="image"
       accessibilityLabel={`Pip: ${moodSpecs[mood].label}`}
       style={{ overflow: "visible" }}
     >
-      {scene.map((node, i) => (
-        <NodeView key={`${mood}-${i}`} node={node} tracks={tracks} />
-      ))}
+      <G transform={`translate(${SCENE_ORIGIN[0]} ${SCENE_ORIGIN[1]})`}>
+        {scene.map((node, i) => (
+          <NodeView key={`${mood}-${i}`} node={node} tracks={tracks} />
+        ))}
+      </G>
     </Svg>
   );
 }
