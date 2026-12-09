@@ -29,7 +29,7 @@ class PipBubbleView(context: Context) : View(context) {
 
   fun show(next: Snapshot) {
     snapshot = next
-    contentDescription = "evo-pet: ${next.summary}"
+    contentDescription = "Evo Pet: ${next.summary}"
     invalidate()
   }
 

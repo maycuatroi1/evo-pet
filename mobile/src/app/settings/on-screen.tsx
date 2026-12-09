@@ -49,7 +49,7 @@ function OutsideTheApp() {
         <Text style={ui.body}>Pip bubble over other apps</Text>
         <Text style={ui.muted}>
           {app.settings.bubble && !overlayAllowed
-            ? "Allow evo-pet to display over other apps, then come back."
+            ? "Allow Evo Pet to display over other apps, then come back."
             : "Pip floats with the number of open notes while you use other apps. Tap it to open the top note."}
         </Text>
       </View>

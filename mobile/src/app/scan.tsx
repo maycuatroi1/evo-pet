@@ -17,7 +17,7 @@ export default function ScanScreen() {
   if (!permission.granted) {
     return (
       <View style={[ui.screen, styles.center]}>
-        <Text style={[ui.body, styles.text]}>evo-pet needs the camera to read the pairing QR code.</Text>
+        <Text style={[ui.body, styles.text]}>Evo Pet needs the camera to read the pairing QR code.</Text>
         <Button label="Allow camera" tone="primary" onPress={() => void requestPermission()} />
       </View>
     );
@@ -41,7 +41,7 @@ export default function ScanScreen() {
       />
       <View style={styles.overlay}>
         <Text style={styles.hint}>
-          {busy ? "Pairing" : error ? error : seen.current && !parsePairing(seen.current) ? "This is not an evo-pet pairing code" : "Point at the QR on the Devices page"}
+          {busy ? "Pairing" : error ? error : seen.current && !parsePairing(seen.current) ? "This is not an Evo Pet pairing code" : "Point at the QR on the Devices page"}
         </Text>
         {error ? <Button label="Try again" onPress={() => (seen.current = undefined)} /> : null}
       </View>

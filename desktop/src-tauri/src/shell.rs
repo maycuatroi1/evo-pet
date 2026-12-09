@@ -119,7 +119,7 @@ pub fn set_tray_lamp(app: &AppHandle, color: Option<[u8; 3]>) -> tauri::Result<(
 
 pub fn create_overlay(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, OVERLAY, WebviewUrl::App("index.html".into()))
-        .title("evo-pet")
+        .title("Evo Pet")
         .transparent(true)
         .decorations(false)
         .shadow(false)
@@ -157,7 +157,7 @@ fn fit_overlay(window: &WebviewWindow) -> tauri::Result<()> {
 
 pub fn create_panel(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, PANEL, WebviewUrl::App("index.html".into()))
-        .title("evo-pet")
+        .title("Evo Pet")
         .inner_size(PANEL_WIDTH, PANEL_HEIGHT)
         .transparent(true)
         .decorations(false)
@@ -215,7 +215,7 @@ pub fn show_settings(app: &AppHandle, page: &str) -> tauri::Result<()> {
             SETTINGS,
             WebviewUrl::App(format!("index.html#{page}").into()),
         )
-        .title("evo-pet settings")
+        .title("Evo Pet settings")
         .inner_size(880.0, 640.0)
         .min_inner_size(640.0, 480.0)
         .build()?,
@@ -248,7 +248,7 @@ pub fn show_chat(app: &AppHandle, chat: Option<&str>) -> tauri::Result<()> {
                 format!("index.html#{}", chat_fragment(chat.unwrap_or_default())).into(),
             ),
         )
-        .title("evo-pet chats")
+        .title("Evo Pet chats")
         .inner_size(1080.0, 720.0)
         .min_inner_size(720.0, 480.0)
         .build()?,
@@ -364,7 +364,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<TrayIcon> {
     app.manage(TrayItems { presenting, login });
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(base_icon()?)
-        .tooltip("evo-pet")
+        .tooltip("Evo Pet")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(on_menu)
