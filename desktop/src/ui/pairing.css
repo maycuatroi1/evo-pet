@@ -1,0 +1,105 @@
+.pairing {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--ink);
+}
+
+.pairing-title {
+  margin: 0;
+  font-family: var(--font-family-title);
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.pairing-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pairing-label {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.pairing-input,
+.pairing-code {
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pairing-code {
+  min-height: 60px;
+  font-family: var(--font-family-mono);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 4px;
+}
+
+.pairing-code::placeholder {
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.pairing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.pairing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pairing-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 28px;
+  border: var(--border-width) solid var(--ink);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.pairing-button:disabled {
+  opacity: 0.45;
+}
+
+.pairing-note {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+html[data-window="panel"] .pairing {
+  gap: 14px;
+  padding: var(--space-lg);
+}
+
+html[data-window="panel"] .pairing-card {
+  padding: 14px 16px;
+}
+
+html[data-window="panel"] .pairing-code {
+  font-size: 22px;
+  min-height: 52px;
+}
